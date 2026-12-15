@@ -135,6 +135,24 @@ var Fala = (function () {
     var ka = k.replace(/V/g, ''), kb = j.replace(/V/g, '');
     return ka.length >= 2 && ka === kb && a[0] === b[0];
   }
+  /* distância entre duas palavras (trocar, apagar, incluir ou inverter 1 letra). Serve para o microfone que erra uma letra. */
+  function lev(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) d.push([i]);
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[m][n];
+  }
+  /* quase igual (palavra de 5+ letras, mesma 1ª letra): no máximo 1 letra diferente (2 em palavra longa), mas NUNCA só o final (work/works, like/liked mudam a gramática) */
+  function near(a, b) {
+    if (!a || !b || a === b || a.length < 5 || b.length < 5 || a[0] !== b[0]) return false;
+    if (a.indexOf(b) === 0 || b.indexOf(a) === 0) return false;
+    return lev(a, b) <= (a.length >= 8 ? 2 : 1);
+  }
+  var LEAD = { i: 1, we: 1, you: 1, they: 1, he: 1, she: 1, it: 1 };
   /* palavras que NUNCA recebem esse perdão: trocar a vogal muda a gramática (went/want, can/can't, has/his...) */
   var STRICT = {};
   ('to do does did not no can will would is am are was were be been have has had a an the i you he she it we they me my your his her ' +
@@ -172,10 +190,15 @@ var Fala = (function () {
       for (i = 0; i < T.length; i++) if (!d.mb[i]) missI.push(i);
       for (j = 0; j < H.length; j++) if (!d.ma[j]) extraI.push(j);
       missI.forEach(function (ti) {
-        if (!elig(T[ti])) return;
-        for (var k = 0; k < extraI.length; k++) {
-          var hj = extraI[k];
-          if (!used[hj] && softEq(T[ti], H[hj], isolated)) { used[hj] = 1; softIdx[ti] = H[hj]; nSoft++; break; }
+        var hit = false, k, hj;
+        if (elig(T[ti])) for (k = 0; k < extraI.length; k++) {
+          hj = extraI[k];
+          if (!used[hj] && softEq(T[ti], H[hj], isolated)) { used[hj] = 1; softIdx[ti] = H[hj]; nSoft++; hit = true; break; }
+        }
+        /* o microfone errou só uma letra de uma palavra de conteúdo (ticket/tiket): aceita */
+        if (!hit && opt.near !== false && T.length >= 3 && !STRICT[T[ti]]) for (k = 0; k < extraI.length; k++) {
+          hj = extraI[k];
+          if (!used[hj] && near(T[ti], H[hj])) { used[hj] = 1; softIdx[ti] = H[hj]; nSoft++; break; }
         }
       });
       var miss = missI.filter(function (ti) { return !softIdx[ti]; }).map(function (ti) { return T[ti]; });
@@ -184,7 +207,7 @@ var Fala = (function () {
       if (!T.length || !H.length) level = 0;
       else if (!miss.length && !extra.length) level = nSoft ? 1 : 2;
       else if (miss.length <= 1 && extra.length <= 1 &&
-        every(miss, function (x) { return lax.indexOf(x) >= 0 || (WEAK[x] && T.length >= 4); }) &&
+        every(miss, function (x) { return lax.indexOf(x) >= 0 || (WEAK[x] && T.length >= 4) || (T.length >= 5 && x === T[0] && LEAD[x] && !d.mb[0]); }) &&
         every(extra, function (x) { return WEAK[x] || FILL[x] || lax.indexOf(x) >= 0; })) level = 1;
       var pct = T.length && H.length ? (d.lcs + nSoft) / Math.max(T.length, H.length) : 0;
       if (!best || level > best.level || (level === best.level && pct > best.pct)) {
@@ -237,6 +260,6 @@ var Fala = (function () {
     return { marks: marks, full: !!F.length && sameWritten(typed, target) };
   }
 
-  return { check: check, flat: flat, sameWritten: sameWritten, live: live, pkey: pkey, softEq: softEq };
+  return { check: check, flat: flat, sameWritten: sameWritten, live: live, pkey: pkey, softEq: softEq, near: near, lev: lev };
 })();
 if (typeof module !== 'undefined') module.exports = Fala;

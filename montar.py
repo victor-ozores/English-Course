@@ -63,11 +63,32 @@ def conferir(nome, texto):
     return erros
 
 
-def pagina(dados_js):
-    html = ler('src', 'index.html')
-    return (html.replace('{{CSS}}', ler('src', 'style.css'))
+def dados_uri(mime, *p):
+    import base64
+    with open(os.path.join(AQUI, *p), 'rb') as f:
+        return 'data:%s;base64,%s' % (mime, base64.b64encode(f.read()).decode())
+
+
+def pagina(dados_js, base=''):
+    """base = onde ficam manifest/ícones em relação à página ('' no site, 'assets/' no arquivo local)."""
+    import urllib.parse
+    css = (ler('src', 'style.css')
+           .replace('{{FONTE_FIGTREE}}', "'%s'" % dados_uri('font/woff2', 'assets', 'fonts', 'figtree-latin-wght-normal.woff2'))
+           .replace('{{FONTE_BRICOLAGE}}', "'%s'" % dados_uri('font/woff2', 'assets', 'fonts', 'bricolage-grotesque-latin-wght-normal.woff2'))
+           .replace('{{PADRAO}}', "'data:image/svg+xml,%s'" % urllib.parse.quote(ler('assets', 'padrao.svg').strip(), safe='')))
+    html = ler('src', 'index.html').replace('{{BASE}}', base)
+    return (html.replace('{{CSS}}', css)
                 .replace('{{DADOS}}', dados_js)
                 .replace('{{JS}}', '\n;'.join([ler('vendor', 'motion.js'), ler('vendor', 'confetti.js'), ler('src', 'fala.js'), ler('src', 'app.js')]).replace('</script', '<\\/script')))
+
+
+def copiar_assets(destino):
+    """manifest, ícone e PNGs do app instalado ficam ao lado do index.html do site."""
+    import shutil
+    os.makedirs(destino, exist_ok=True)
+    for nome in ('manifest.webmanifest', 'icone.svg'):
+        shutil.copyfile(os.path.join(AQUI, 'assets', nome), os.path.join(destino, nome))
+    shutil.copytree(os.path.join(AQUI, 'assets', 'icons'), os.path.join(destino, 'icons'), dirs_exist_ok=True)
 
 
 def argumento(nome):
@@ -105,7 +126,7 @@ def main():
         nome = re.sub(r'^livro\s*', 'Livro ', livro, flags=re.I)
         dados[livro] = {'nome': nome, 'files': arqs}
     texto = json.dumps(dados, ensure_ascii=False)
-    html = pagina('window.__DADOS=' + texto.replace('</', '<\\/') + ';')
+    html = pagina('window.__DADOS=' + texto.replace('</', '<\\/') + ';', 'assets/')
     with open(os.path.join(AQUI, 'estudo.html'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
     unid = sum(1 for d in dados.values() for k in d['files'] if not k.startswith('_'))
@@ -127,6 +148,7 @@ def main():
         os.makedirs(saida, exist_ok=True)
         with open(os.path.join(saida, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
             f.write(pagina('window.__CIFRADO=' + r.stdout + ';'))
+        copiar_assets(saida)
         open(os.path.join(saida, '.nojekyll'), 'w').close()
         print('docs/index.html pronto (cifrado, para o GitHub Pages)')
     else:

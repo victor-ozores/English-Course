@@ -112,5 +112,16 @@ sf('calibração não vale para outra palavra', 'I eat cheese', 'I eat brod', 0,
 eq('pares para calibrar', Fala.check('I like ham', ['I like hum']).pairs, [['ham', 'hum']]);
 eq('pkey', [Fala.pkey('bread'), Fala.pkey('brad'), Fala.pkey('ham'), Fala.pkey('him'), Fala.pkey('talk')], ['brVd', 'brVd', 'hVm', 'hVm', 'tVlk']);
 
+// calibração extra (18/11/2026): menos recusas injustas, sem perdoar gramática
+t('uma letra trocada em palavra de conteúdo', 'She buys a ticket for the subway.', 'she buys a tiket for the subway', 1);
+t('chicken com letra a menos', 'I want chicken and rice.', 'I want chiken and rice', 1);
+t('inicio cortado: sem o I', 'I want to eat bread please.', 'want to eat bread please', 1);
+t('inicio cortado: sem o We', 'We go to the movies on Friday.', 'go to the movies on Friday', 1);
+t('frase curta não perde o sujeito', 'I like fish.', 'like fish', 0);
+t('he works sem o s continua errado', 'He works at the mall every day.', 'he work at the mall every day', 0);
+t('palavra diferente de verdade não passa', 'I want chicken and rice.', 'I want pepper and rice', 0);
+t('talk por walk não passa', 'We talk at the bank every day.', 'we walk at the bank every day', 0);
+t('liked por like não passa', 'She liked that show a lot.', 'she like that show a lot', 0);
+eq('near: ticket/tiket', [Fala.near('ticket', 'tiket'), Fala.near('works', 'work'), Fala.near('talk', 'walk'), Fala.near('bread', 'brad')], [true, false, false, false]);
 console.log(falhas ? falhas + ' de ' + total + ' FALHARAM' : 'ok: ' + total + ' testes da fala passaram');
 process.exit(falhas ? 1 : 0);

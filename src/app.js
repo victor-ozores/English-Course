@@ -86,18 +86,18 @@ function mascot(size, mood) {
   var e = h('span', { class: 'mascot' });
   e.style.width = e.style.height = size + 'px';
   e.innerHTML = '<svg viewBox="0 0 120 120" width="' + size + '" height="' + size + '" aria-hidden="true">' +
-    '<g class="tuca"><ellipse cx="52" cy="114" rx="30" ry="4.5" fill="rgba(0,0,0,.16)"/>' +
-    '<path d="M24 92L5 112l27-3z" fill="#2A2060"/><path d="M20 100l-6 10 12-2z" fill="#E8453C"/>' +
+    '<g class="tuca">' +
+    '<path d="M24 92L5 112l27-3z" fill="#231a14"/><path d="M20 100l-6 10 12-2z" fill="#e8543a"/>' +
     '<ellipse cx="42" cy="108" rx="9" ry="4" fill="#FF9F1C"/><ellipse cx="60" cy="108" rx="9" ry="4" fill="#FF9F1C"/>' +
-    '<ellipse cx="48" cy="72" rx="33" ry="37" fill="#2A2060"/>' +
+    '<ellipse cx="48" cy="72" rx="33" ry="37" fill="#231a14"/>' +
     '<path d="M52 52C72 54 76 72 68 86C60 98 44 94 40 82C42 68 46 58 52 52z" fill="#FFF1A8"/>' +
-    '<path d="M25 68C16 84 22 102 40 106C43 92 41 78 35 64z" fill="#4636B8"/>' +
-    '<circle cx="54" cy="42" r="25" fill="#2A2060"/>' +
-    '<g class="eyes" style="transform-box:fill-box;transform-origin:center"><circle cx="60" cy="40" r="12" fill="#3BB8FF"/><circle cx="60" cy="40" r="9" fill="#fff"/>' +
-    '<g class="pup"><circle cx="62.5" cy="40.5" r="5" fill="#1B1740"/><circle cx="64.5" cy="38" r="1.8" fill="#fff"/></g></g>' +
+    '<path d="M25 68C16 84 22 102 40 106C43 92 41 78 35 64z" fill="#4a3a2e"/>' +
+    '<circle cx="54" cy="42" r="25" fill="#231a14"/>' +
+    '<g class="eyes" style="transform-box:fill-box;transform-origin:center"><circle cx="60" cy="40" r="12" fill="#2b55d6"/><circle cx="60" cy="40" r="9" fill="#fff"/>' +
+    '<g class="pup"><circle cx="62.5" cy="40.5" r="5" fill="#231a14"/><circle cx="64.5" cy="38" r="1.8" fill="#fff"/></g></g>' +
     '<path class="brow" d="M50 26L68 27" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none" opacity="0"/>' +
     '<g class="beak"><path d="M70 33C90 26 112 32 117 54C100 52 84 52 70 52z" fill="#FFB020"/><path d="M70 33C90 26 112 32 117 54C111 44 92 37 70 40z" fill="#FFE066"/>' +
-    '<path d="M108 36C115 41 118 48 117 54C114 52 111 51 107 50z" fill="#2A2060"/>' +
+    '<path d="M108 36C115 41 118 48 117 54C114 52 111 51 107 50z" fill="#231a14"/>' +
     '<g class="jaw"><path d="M70 52C88 52 106 54 115 57C108 70 88 70 72 62z" fill="#FF7A1A"/></g></g></g></svg>';
   if (mood) setMood(e, mood);
   return e;
@@ -142,7 +142,7 @@ function sfx(n) { if (!S || !S.cfg || !S.cfg.som || !SN[n]) return; tone(SN[n], 
 function buzz(ms) { try { if (S && S.cfg && S.cfg.vib && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (e) {} }
 function boom(o) {
   if (reduced() || !window.confetti) return;
-  confetti(Object.assign({ particleCount: 70, spread: 75, startVelocity: 38, ticks: 140, colors: ['#6B4EFF', '#FF9F1C', '#FFD23F', '#17B67A', '#3BB8FF'], disableForReducedMotion: true }, o || {}));
+  confetti(Object.assign({ particleCount: 70, spread: 75, startVelocity: 38, ticks: 140, colors: ['#6B4EFF', '#FF9F1C', '#FFD23F', '#17B67A', '#2b55d6'], disableForReducedMotion: true }, o || {}));
 }
 /* aviso curtinho (as dicas "title" não aparecem no toque) */
 var toastT = 0;
@@ -156,7 +156,7 @@ function darkNow() { var t = S && S.cfg && S.cfg.tema; if (t === 'escuro') retur
 function applyTema() {
   var t = S && S.cfg ? S.cfg.tema : '', el = document.documentElement;
   if (t) el.setAttribute('data-tema', t); else el.removeAttribute('data-tema');
-  var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', darkNow() ? '#0F0D26' : '#6B4EFF');
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', darkNow() ? '#15110e' : '#f8f4ec');
 }
 function temaIcon(b) { var d = darkNow(); b.replaceChildren(ico(d ? 'sun' : 'moon', 20)); b.setAttribute('aria-label', d ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'); b.title = d ? 'Tema claro' : 'Tema escuro'; }
 function temaToggle(b) { S.cfg.tema = darkNow() ? 'claro' : 'escuro'; save(); applyTema(); temaIcon(b); toastMsg(S.cfg.tema === 'escuro' ? 'Tema escuro ligado.' : 'Tema claro ligado.'); }
@@ -464,8 +464,10 @@ function speakSeq(list, i, tok) {
 function SRC() { return window.SpeechRecognition || window.webkitSpeechRecognition; }
 function canRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
 /* ouve uma frase; onText mostra o que vai entendendo; fim(listaDeOpções | null, erro) */
-function listen(onText, fim, hints) {
-  var C = SRC(), r = new C(), finals = [], others = [], last = '', err = null, ended = false, usedHints = false, handle = null;
+function listen(onText, fim, hints, onReady, retried) {
+  var C = SRC(), r = new C(), finals = [], others = [], last = '', err = null, ended = false, usedHints = false, handle = null, readied = false;
+  function ready() { if (!readied && !ended) { readied = true; if (onReady) onReady(); } }
+  r.onaudiostart = ready; r.onstart = function () { setTimeout(ready, 900); };
   r.lang = 'en-US'; r.maxAlternatives = 10; r.interimResults = true; r.continuous = false;
   /* o Chrome mais novo aceita uma lista de palavras esperadas (SpeechRecognitionPhrase): ajuda palavra solta */
   try { if (hints && hints.length && window.SpeechRecognitionPhrase && 'phrases' in r) { r.phrases = hints.slice(0, 40).map(function (x) { return new window.SpeechRecognitionPhrase(String(x), 6.0); }); usedHints = true; } } catch (e) { usedHints = false; }
@@ -480,12 +482,13 @@ function listen(onText, fim, hints) {
   r.onerror = function (e) { err = e.error || 'erro'; };
   r.onend = function () {
     if (ended) return; ended = true;
-    if (usedHints && err === 'phrases-not-supported') { handle.inner = listen(onText, fim); return; }
+    if (usedHints && err === 'phrases-not-supported') { handle.inner = listen(onText, fim, null, onReady, retried); return; }
+    if (!retried && !finals.length && !others.length && !last && (!err || err === 'no-speech' || err === 'aborted')) { handle.inner = listen(onText, fim, hints, onReady, true); return; }
     var all = [], seen = {}; finals.concat(others, last ? [last] : []).forEach(function (t) { var k = String(t).toLowerCase().trim(); if (k && !seen[k] && all.length < 16) { seen[k] = 1; all.push(t); } });
     if (all.length) fim(all, null); else fim(null, err || 'no-speech');
   };
   quiet();
-  try { r.start(); } catch (e) { ended = true; fim(null, 'erro'); }
+  try { r.start(); setTimeout(ready, 1100); } catch (e) { ended = true; fim(null, 'erro'); }
   handle = { inner: null, stop: function () { if (handle.inner) handle.inner.stop(); else { try { r.stop(); } catch (e) {} } } };
   return handle;
 }
@@ -736,7 +739,7 @@ function saidHas(sid, en) { return !!(S.said && S.said[sid] && S.said[sid][en]);
 function saidAdd(sid, en) { S.said = S.said || {}; (S.said[sid] = S.said[sid] || {})[en] = 1; save(); }
 function saidCount(sid) { return S.said && S.said[sid] ? Object.keys(S.said[sid]).length : 0; }
 function speakRow(o) {
-  var row = h('div', { class: 'srow' }), info = h('div', { class: 'a' }), msg = h('em', null), live = false, rec = null;
+  var row = h('div', { class: 'srow' }), info = h('div', { class: 'a' }), msg = h('em', null), live = false, rec = null, fails = 0;
   var target = o.target || o.en.replace(/,.*$/, '').trim(), said = o.seq || [target];
   info.append(h('b', null, o.en), h('span', null, o.pt));
   if (o.example) info.append(h('i', null, o.example));
@@ -750,18 +753,18 @@ function speakRow(o) {
     if (live) { if (rec) rec.stop(); return; }
     quiet(); setState(null, ''); row.classList.remove('soft'); [].forEach.call(info.querySelectorAll('.acts'), function (x) { x.remove(); });
     if (SRC()) {
-      live = true; mic.classList.add('live'); mic.replaceChildren(ico('stop', 22)); msg.textContent = 'Ouvindo... fale agora';
-      rec = listen(function (t) { msg.textContent = t; }, function (alts, err) {
+      live = true; mic.replaceChildren(ico('stop', 22)); msg.textContent = 'Preparando o microfone...';
+      rec = listen(null, function (alts, err) {
         idle();
         if (!alts) { msg.textContent = err === 'not-allowed' || err === 'service-not-allowed' ? 'Microfone bloqueado. Libere o microfone para este site.' : err === 'network' ? 'Sem internet para conferir a fala.' : 'Não ouvi. Toque no microfone e fale.'; return; }
         var r = Fala.check(target, alts, fopt({ lax: o.lax, soft: o.soft === false ? false : SOFTW }));
         if (r.ok) {
-          setState(true, r.soft.length ? 'Certo! O microfone entendeu "' + r.soft[0].heard + '" (ele confunde a vogal de "' + r.soft[0].target + '"). Aceito.' : 'Certo! Eu entendi: ' + r.heard + (r.homo.length ? '. "' + r.homo[0].heard + '" e "' + r.homo[0].target + '" têm o mesmo som: a diferença só aparece na escrita.' : ''));
+          fails = 0; setState(true, r.homo.length ? 'Certo! "' + r.homo[0].target + '" e "' + r.homo[0].heard + '" têm o mesmo som: o microfone não separa as duas. A diferença só aparece na escrita.' : 'Certo!');
         } else {
-          setState(false, 'Eu entendi: "' + r.heard + '". Ouça e tente de novo.'); row.classList.remove('soft');
-          if (r.pairs.length) { var cb = btn('O microfone errou, eu falei certo', function () { calAdd(r.pairs); cb.remove(); setState(true, 'Calibrado: "' + r.pairs[0][1] + '" agora vale como "' + r.pairs[0][0] + '" neste aparelho.'); }); cb.className = 'cal'; info.append(h('div', { class: 'acts' }, cb)); }
+          fails++; setState(false, 'Não deu para reconhecer. O microfone às vezes erra: ouça o modelo e tente de novo, devagar e perto do celular.'); row.classList.remove('soft');
+          if (r.pairs.length || fails >= 2) { var cb = btn('Eu falei certo, aceitar', function () { if (r.pairs.length) calAdd(r.pairs); cb.remove(); fails = 0; setState(true, r.pairs.length ? 'Aceito. O app aprendeu o seu jeito de falar "' + r.pairs[0][0] + '" neste aparelho.' : 'Aceito.'); }); cb.className = 'cal'; info.append(h('div', { class: 'acts' }, cb)); }
         }
-      }, [target]);
+      }, [target], function () { if (!live) return; mic.classList.add('live'); msg.textContent = 'Pode falar!'; });
     } else if (canRecord()) {
       live = true; mic.classList.add('live'); mic.replaceChildren(ico('stop', 22)); msg.textContent = 'Gravando... toque para parar';
       rec = record(function (url, err) {
@@ -958,7 +961,7 @@ function viewFalar() {
     play(qs, { title: 'Treino de fala', back: '#f', again: function () { start(kind); }, livre: true });
   }
   function tile(kind, ic, a, b) { return h('button', { type: 'button', onclick: function () { start(kind); } }, h('span', { class: 'qi' }, ico(ic)), h('span', null, h('b', null, a), h('span', { class: 'small' }, b))); }
-  var how = SRC() ? 'O microfone escreve o que entendeu e o app compara palavra por palavra com a frase certa. Verde = entendida. Vermelha = repita.' :
+  var how = SRC() ? 'O app compara o que o microfone captou com a frase certa, palavra por palavra. Verde = reconhecida. Vermelha = repita. O microfone pode errar: se falou certo, tente de novo, devagar e perto do celular.' :
     canRecord() ? 'Este navegador não entende a fala, então você grava, ouve o modelo e a sua voz, e decide se ficou igual. No Chrome a conferência é automática.' :
     'Este navegador não tem microfone liberado. Abra no Chrome para a conferência automática.';
   show('Treino de fala', '',
@@ -1325,14 +1328,13 @@ function speakLike(q, c, hidden) {
     }
     tries++;
     var r = bestCheck(q, alts, fopt({ lax: q.lax }));
-    heard.textContent = 'Eu entendi: ' + r.heard;
-    if (r.ok) { reveal(true); return pass([marksEl(r), h('div', { class: 'small' }, r.soft.length ? 'O microfone entendeu "' + r.soft[0].heard + '" no lugar de "' + r.soft[0].target + '". Ele confunde a vogal; as consoantes batem, então aceitei.' : r.homo.length ? 'Entendi "' + r.homo[0].heard + '", que tem o mesmo som de "' + r.homo[0].target + '". O microfone não separa as duas; a diferença só aparece na escrita.' : r.level === 2 ? 'Todas as palavras foram entendidas.' : 'Quase perfeito: só uma palavrinha (a, an, the ou to) ficou diferente.')]); }
+    if (r.ok) { reveal(true); return pass([marksEl(r), h('div', { class: 'small' }, r.homo.length ? '"' + r.homo[0].target + '" e "' + r.homo[0].heard + '" têm o mesmo som: o microfone não separa as duas. A diferença só aparece na escrita.' : r.level === 2 ? 'Todas as palavras foram reconhecidas.' : 'Aceito! O microfone deixou passar uma palavrinha, mas o resto está certo.')]); }
     idle();
     if (hidden && tries >= 2) reveal();
     var falt = r.marks.filter(function (m) { return !m.ok; }).length;
     res.replaceChildren(h('div', { class: 'msg bad' }, h('strong', null, 'Ainda não. '),
-      shown ? 'Repita com atenção as palavras em vermelho.' : falt + ' palavra(s) não bateram. Tente de novo, ou use a dica para ouvir.', shown ? marksEl(r) : null),
-      h('div', { class: 'actions' }, r.pairs.length ? btn('O microfone errou, eu falei certo', function () { calAdd(r.pairs); reveal(true); pass([marksEl(bestCheck(q, alts, fopt({ lax: q.lax }))), h('div', { class: 'small' }, 'Calibrado: "' + r.pairs[0][1] + '" agora vale como "' + r.pairs[0][0] + '" neste aparelho.')]); }) : null, tries >= 2 ? skip() : null));
+      (shown ? 'As palavras em vermelho não foram reconhecidas. ' : falt + ' palavra(s) não foram reconhecidas. ') + 'O microfone às vezes erra: tente de novo, devagar e perto do celular.', shown ? marksEl(r) : null),
+      h('div', { class: 'actions' }, (r.pairs.length || tries >= 2) ? btn('Eu falei certo, aceitar', function () { if (r.pairs.length) calAdd(r.pairs); reveal(true); pass([h('div', { class: 'small' }, r.pairs.length ? 'Aceito. O app aprendeu o seu jeito de falar "' + r.pairs[0][0] + '" neste aparelho.' : 'Aceito.')]); }) : null, tries >= 2 ? skip() : null));
   }
   function onRec(url, err) {
     if (ended) return;
@@ -1347,7 +1349,7 @@ function speakLike(q, c, hidden) {
   mic.onclick = function () {
     if (live) { if (rec) rec.stop(); return; }
     res.replaceChildren(); heard.textContent = '';
-    if (SRC()) { live = true; mic.classList.add('live'); mic.replaceChildren(ico('stop', 40)); lab.textContent = 'Ouvindo... fale agora'; rec = listen(function (t) { heard.textContent = t; }, onSR, [q.en]); }
+    if (SRC()) { live = true; mic.replaceChildren(ico('stop', 40)); lab.textContent = 'Preparando o microfone...'; rec = listen(null, onSR, [q.en], function () { if (!live) return; mic.classList.add('live'); lab.textContent = 'Pode falar agora!'; }); }
     else if (canRecord()) { live = true; mic.classList.add('live'); mic.replaceChildren(ico('stop', 40)); lab.textContent = 'Gravando... toque para parar'; rec = record(onRec); }
     else {
       reveal(true); lab.textContent = 'Fale em voz alta';

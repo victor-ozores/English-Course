@@ -7,7 +7,7 @@
 # 🦜 Falô English
 
 **App de estudo de inglês feito para o celular, centrado em falar: o microfone confere cada palavra que eu digo e a linha fica verde ou vermelha. A Tuca, a tucana do app, comemora os acertos.**
-Um arquivo só, sem servidor e sem instalar nada. Conteúdo do livro *Hey, Ho, Let's Go!* (Book 1), em 46 unidades, com o porquê de cada regra explicado.
+Um arquivo só, sem servidor e sem instalar nada. Conteúdo do livro *Hey, Ho, Let's Go!* (Book 1, material Beehive ESL dos professores da Casa na Árvore), em 46 unidades, com o porquê de cada regra explicado.
 
 [![Abrir o app](docs/img/botoes/abrir-app.svg)](https://victor-ozores.github.io/English-Course/)&nbsp;&nbsp;&nbsp;![Acesso com senha](docs/img/botoes/privado.svg)
 
@@ -153,6 +153,8 @@ O navegador entende a minha voz e devolve um texto; a comparação com a frase c
 
 * **Toda palavra importante tem de sair, na ordem:** o verbo, *do/does/did*, *not*, *to*, a preposição. É o que faz *he work* e *can't* no lugar de *can* não passarem.
 * **Só um artigo pode faltar ou sobrar** (*a, an, the*), e só em frase de 4 palavras ou mais.
+* **Microfone que erra uma letra.** Palavra de conteúdo com uma letra diferente (*ticket* e *tiket*) passa, desde que não seja só o final (*work* e *works* continuam diferentes), e o começo cortado (faltar só o *I*) também passa. O app avisa "Pode falar!" quando o microfone abriu, tenta de novo sozinho se nada foi captado e, depois de 2 falhas, deixa a pessoa aceitar com "Eu falei certo".
+* **Nunca atribui ao aluno o que o microfone captou.** O app não escreve "você falou *him*"; só mostra as palavras reconhecidas e as não reconhecidas.
 * **Valem como certos:** *don't* e *do not*, *15* e *fifteen*, *postcard* e *post card*, e as palavras de mesmo som (*to, too, two*; *read, red*).
 * **Verbo sozinho** (*to talk*): o app toca e pede só o verbo, nunca a frase de exemplo; o *to* do começo pode faltar, o verbo não.
 * **Palavra solta e vogal duvidosa.** O microfone do navegador erra mais a vogal do que a consoante de uma palavra solta (*bread* vira *brad*, *ham* vira *him*). Em palavra solta, em verbo solto e nas palavras de vocabulário dentro das frases, se as consoantes e o desenho das vogais batem, a linha fica **verde** e conta como feita, com um aviso do que o microfone entendeu. Em palavra ou verbo solto vale até só as consoantes batendo (*ham* ouvido como *him*, *hmm* ou *hem*; *hat* continua errado). Palavras que mudam a gramática (*went* e *want*, *can* e *can't*, *do, does, did*, *he, she, it*) continuam exigentes.
@@ -172,7 +174,7 @@ O navegador entende a minha voz e devolve um texto; a comparação com a frase c
 
 | O quê | Como | Resultado |
 |---|---|---|
-| **A conferência da fala e da escrita ao vivo** | [`testes/fala.test.js`](testes/fala.test.js): frases que têm de passar e frases que não podem passar (*he work*, *can't* no lugar de *can*, verbo errado, falta de *did*, ordem trocada) e os casos em que a vogal duvidosa deve passar (*bread* ouvido como *brad*, *ham* como *him*) | 83 testes, todos passando |
+| **A conferência da fala e da escrita ao vivo** | [`testes/fala.test.js`](testes/fala.test.js): frases que têm de passar e frases que não podem passar (*he work*, *can't* no lugar de *can*, verbo errado, falta de *did*, ordem trocada) e os casos em que a vogal duvidosa deve passar (*bread* ouvido como *brad*, *ham* como *him*) | 93 testes, todos passando |
 | **O formato do conteúdo** | `python montar.py` confere cada linha dos 46 arquivos (colunas, tipos de lição, seções) antes de montar | 0 avisos |
 | **As telas e os exercícios** | Rodadas completas dos 12 tipos de exercício num navegador de 375 x 812, em claro e escuro, com um robô que responde certo e errado e um microfone simulado | sem erro no console; as 46 unidades e as 414 telas de etapas abrem sem texto quebrado |
 | **Salvar e importar** | Salvei o código, apaguei o progresso, importei pelo código e pelo arquivo, tentei um código quebrado e um arquivo que não era do app; apaguei só o `localStorage` e conferi que o espelho do navegador devolve o progresso | todos os caminhos funcionaram; o inválido é recusado com aviso |
@@ -184,7 +186,7 @@ O navegador entende a minha voz e devolve um texto; a comparação com a frase c
 
 | Parte | O que usei |
 |---|---|
-| **App** | HTML, CSS e JavaScript simples, uma página só, sem npm. Só duas bibliotecas pequenas, copiadas para a pasta `vendor/` e embutidas na página (funciona sem internet): **Motion** (animações com mola) e **canvas-confetti** (confete ao concluir). Fontes Fredoka e Nunito (Google Fonts, com fonte do sistema como reserva) |
+| **App** | HTML, CSS e JavaScript simples, uma página só, sem npm. Só duas bibliotecas pequenas, copiadas para a pasta `vendor/` e embutidas na página (funciona sem internet): **Motion** (animações com mola) e **canvas-confetti** (confete ao concluir). Fontes Bricolage Grotesque e Figtree (embutidas, sem internet), no mesmo visual do Pratei e do Aprova Concursos |
 | **Voz** | Web Speech API do navegador: síntese (ouvir em inglês) e reconhecimento (entender o que eu digo); gravação com `MediaRecorder` quando não há reconhecimento |
 | **Montagem** | Python 3 (`montar.py`), só biblioteca padrão |
 | **Cifra** | Node (`cifrar.js`) e a Web Crypto do navegador: AES-256-GCM, chave derivada da senha com PBKDF2-SHA256 (250 mil voltas) |
