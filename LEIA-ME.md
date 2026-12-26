@@ -1,4 +1,4 @@
-# Falô English (Hey, Ho! Let's Go! - Book 1)
+# Falô English (Hey, Ho! Let's Go! - Book 1 e English Strikes Back! - Book 2)
 
 Duas formas de abrir, sempre no **Chrome** (é nele que a voz e a conferência da fala funcionam; a conferência precisa de internet):
 
@@ -6,7 +6,7 @@ Duas formas de abrir, sempre no **Chrome** (é nele que a voz e a conferência d
 - **Pelo arquivo `estudo.html`** (não precisa de senha nem de internet, mas o Chrome pergunta a permissão do microfone a cada toque).
 
 ## Como estudar
-0. A **Tuca** (a tucana) mostra a próxima etapa. Cada exercício certo dá **pontos**; estudar todo dia aumenta a **sequência**; o anel mostra a **meta do dia** (10 exercícios). Nada trava: você pode estudar qualquer unidade.
+0. O **Bu** (um fantasminha) mostra a próxima etapa. Nos exercícios uma barra de passos mostra quanto falta para acabar. Toque em qualquer palavra de uma frase para ouvir e ver a tradução. Cada exercício certo dá **pontos**; estudar todo dia aumenta a **sequência**; o anel mostra a **meta do dia** (10 exercícios). Nada trava: você pode estudar qualquer unidade.
 1. Toque em **Continuar**.
 2. Cada unidade segue a ordem: **Comece por aqui > Palavras > Verbos > Expressões > Regras (o porquê) > Frases > Conversa > Revisão final**.
 3. As unidades "Gramática" (do, does, did, will...) aparecem antes do módulo que precisa delas.
@@ -63,3 +63,6 @@ As frases do livro que foram corrigidas estão em `dados/CORRECOES.md` (só nest
 
 ## Para pedir ao Claude sem gastar token
 Diga só a unidade e o que mudar. Exemplo: "no `dados/livro1/07-z-m07.txt` troque a frase X por Y e rode `python montar.py`". O Claude lê o `CLAUDE.md` desta pasta (curto) e o arquivo da unidade, nunca o `estudo.html` nem o `docs/index.html`.
+
+## Livro 2 (27/12/2026)
+O Livro 2 tem duas etapas novas: **Leitura** (texto do módulo para ouvir, tocar nas palavras e ler em voz alta frase por frase) e **Bate-papo** (as 10 perguntas do livro, respondidas falando). As correções feitas no texto do livro estão em `dados/CORRECOES-livro2.md` (só neste computador). O PDF está em `Desktop\Ingles\book_2 ingles.pdf`.

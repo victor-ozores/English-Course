@@ -5,9 +5,9 @@ import json, os, re, subprocess, sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 KEYS = {'objetivo', 'porque', 'historia', 'dica', 'cena', 'gancho', 'resumo', 'formula',
-        'compare', 'ex', 'erro', 'cuidado', 'quiz'}
+        'compare', 'ex', 'erro', 'cuidado', 'quiz', 'leitura'}
 SECS = {'aquecimento', 'palavras', 'apoio', 'verbos', 'expressoes', 'frases', 'perguntas',
-        'modelo', 'extras', 'resumo', 'dialogo'}
+        'modelo', 'extras', 'resumo', 'dialogo', 'leitura', 'bate'}
 KINDS = {'regra', 'pegadinha', 'dica', 'vocabulario', 'idioma', 'resumo'}
 
 
@@ -73,13 +73,12 @@ def pagina(dados_js, base=''):
     """base = onde ficam manifest/ícones em relação à página ('' no site, 'assets/' no arquivo local)."""
     import urllib.parse
     css = (ler('src', 'style.css')
-           .replace('{{FONTE_FIGTREE}}', "'%s'" % dados_uri('font/woff2', 'assets', 'fonts', 'figtree-latin-wght-normal.woff2'))
-           .replace('{{FONTE_BRICOLAGE}}', "'%s'" % dados_uri('font/woff2', 'assets', 'fonts', 'bricolage-grotesque-latin-wght-normal.woff2'))
+           .replace('{{FONTE_NUNITO}}', "'%s'" % dados_uri('font/woff2', 'assets', 'fonts', 'nunito-latin-wght-normal.woff2'))
            .replace('{{PADRAO}}', "'data:image/svg+xml,%s'" % urllib.parse.quote(ler('assets', 'padrao.svg').strip(), safe='')))
     html = ler('src', 'index.html').replace('{{BASE}}', base)
     return (html.replace('{{CSS}}', css)
                 .replace('{{DADOS}}', dados_js)
-                .replace('{{JS}}', '\n;'.join([ler('vendor', 'motion.js'), ler('vendor', 'confetti.js'), ler('src', 'fala.js'), ler('src', 'app.js')]).replace('</script', '<\\/script')))
+                .replace('{{JS}}', '\n;'.join([ler('vendor', 'motion.js'), ler('vendor', 'confetti.js'), ler('src', 'fala.js'), ler('src', 'app.js').replace('/*EXER*/', ler('src', 'exer.js'))]).replace('</script', '<\\/script')))
 
 
 def copiar_assets(destino):

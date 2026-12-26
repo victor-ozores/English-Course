@@ -6,3 +6,8 @@ dados/CORRECOES.md
 estudo.html
 __pycache__/
 *.pyc
+
+# referencia de outro app (so neste computador)
+prototipo/ref-duolingo/
+dados/CORRECOES-livro2.md
+fonte-livro2/

@@ -7,7 +7,7 @@
 # 🦜 Falô English
 
 **App de estudo de inglês feito para o celular, centrado em falar: o microfone confere cada palavra que eu digo e a linha fica verde ou vermelha. A Tuca, a tucana do app, comemora os acertos.**
-Um arquivo só, sem servidor e sem instalar nada. Conteúdo do livro *Hey, Ho, Let's Go!* (Book 1, material Beehive ESL dos professores da Casa na Árvore), em 46 unidades, com o porquê de cada regra explicado.
+Um arquivo só, sem servidor e sem instalar nada. Conteúdo do livro *Hey, Ho, Let's Go!* (Book 1, material Beehive ESL dos professores da Casa na Árvore), em 46 unidades, com o porquê de cada regra explicado. O Livro 2 (*English Strikes Back!*, mais 33 unidades) já está no app, com textos para **ler em voz alta** e bate-papo falado.
 
 [![Abrir o app](docs/img/botoes/abrir-app.svg)](https://victor-ozores.github.io/English-Course/)&nbsp;&nbsp;&nbsp;![Acesso com senha](docs/img/botoes/privado.svg)
 
@@ -67,7 +67,7 @@ Abre no Chrome do celular ou do computador. Na primeira vez pede a senha de aces
 <br><br>
 <img src="./docs/img/falar.jpg" width="32%" alt="Treino de fala: as palavras entendidas em verde e a que faltou em vermelho">&nbsp;<img src="./docs/img/arrastar.jpg" width="32%" alt="Arrastar as palavras para montar a frase em inglês">&nbsp;<img src="./docs/img/escrever.jpg" width="32%" alt="Escrita com conferência ao vivo: cada palavra fica verde, vermelha ou azul enquanto digito">
 <br><br>
-<img src="./docs/img/progresso.jpg" width="32%" alt="Aba Progresso: salvar e importar o progresso">&nbsp;<img src="./docs/img/escuro.jpg" width="32%" alt="O mesmo início no modo escuro">
+<img src="./docs/img/progresso.jpg" width="32%" alt="Aba Progresso: salvar e importar o progresso">&nbsp;<img src="./docs/img/claro.jpg" width="32%" alt="O mesmo início no tema claro (o padrão é o escuro)">
 </div>
 
 ---
@@ -76,10 +76,10 @@ Abre no Chrome do celular ou do computador. Na primeira vez pede a senha de aces
 
 | Tela | O que mostra |
 |---|---|
-| **Início** | A Tuca com a próxima etapa e o botão Continuar, os pontos (XP), a sequência de dias, a meta do dia (10 exercícios), o treino de fala, o reforço do que errei e a trilha em zigue-zague das 46 unidades, separada por divisores animados de módulo (gramáticas em amarelo) |
+| **Início** | O fantasminha Bu com a próxima etapa e o botão Continuar, os pontos (XP), a sequência de dias, a meta do dia (10 exercícios), o treino de fala, o reforço do que errei e a trilha em zigue-zague das 46 unidades, separada por divisores animados de módulo (gramáticas em amarelo) |
 | **Unidade** | As etapas na ordem (**comece por aqui, palavras, verbos, expressões, regras, frases, conversa, revisão**), com a próxima destacada |
 | **Palavras e verbos** | Uma linha por item com ouvir e falar; o placar de certas, erradas e faltam; e a rodada de treino |
-| **Exercícios** | Falar, falar sem ler, arrastar e montar a frase, completar arrastando, ligar os pares (com linha verde ou vermelha e aviso de erro), escrever (com dica em níveis e autocompletar), autocompletar, montar a palavra letra por letra, ouvir e escrever, escolher e "qual está certa?" |
+| **Exercícios** | No jeito do Duolingo, com passos de progresso e painel verde ou vermelho (sem sistema de vida): falar (botão grande de microfone), falar sem ler, montar a frase com banco de palavras, "escreva em português", completar o espaço (escolhendo ou digitando), completar a conversa, qual imagem é a palavra, ligar os pares, sempre com as palavras do módulo (1 a 5 e 6 a 0 no teclado), escrever (dica em níveis e autocompletar), montar a palavra letra por letra, ouvir e escrever, escolher e "qual está certa?". Toda palavra de uma frase é tocável: fala em inglês e mostra a tradução |
 | **Falar** | Treino só de microfone, com frases da unidade atual ou de tudo o que já estudei |
 | **Progresso** | Unidades concluídas, salvar e importar (arquivo ou código), velocidade da voz e reforço |
 
@@ -186,7 +186,7 @@ O navegador entende a minha voz e devolve um texto; a comparação com a frase c
 
 | Parte | O que usei |
 |---|---|
-| **App** | HTML, CSS e JavaScript simples, uma página só, sem npm. Só duas bibliotecas pequenas, copiadas para a pasta `vendor/` e embutidas na página (funciona sem internet): **Motion** (animações com mola) e **canvas-confetti** (confete ao concluir). Fontes Bricolage Grotesque e Figtree (embutidas, sem internet), no mesmo visual do Pratei e do Aprova Concursos |
+| **App** | HTML, CSS e JavaScript simples, uma página só, sem npm. Só duas bibliotecas pequenas, copiadas para a pasta `vendor/` e embutidas na página (funciona sem internet): **Motion** (animações com mola) e **canvas-confetti** (confete ao concluir). Fonte Nunito (embutida, sem internet) e tema fantasma: noite violeta, botões com borda grossa embaixo e telas de exercício no jeito do Duolingo (layout e mecânica; as cores e os personagens são próprios) |
 | **Voz** | Web Speech API do navegador: síntese (ouvir em inglês) e reconhecimento (entender o que eu digo); gravação com `MediaRecorder` quando não há reconhecimento |
 | **Montagem** | Python 3 (`montar.py`), só biblioteca padrão |
 | **Cifra** | Node (`cifrar.js`) e a Web Crypto do navegador: AES-256-GCM, chave derivada da senha com PBKDF2-SHA256 (250 mil voltas) |
@@ -229,7 +229,7 @@ Para mudar uma frase, edito o `.txt` da unidade (o formato está em `dados/_mode
 * **Testei com um microfone simulado.** Os testes de tela rodaram num navegador Chromium simulando um celular de 375 x 812, em claro e escuro, com respostas de voz simuladas. **Não testei com a minha voz de verdade, nem em celular de verdade**, nem no Safari ou no Firefox.
 * **O navegador do celular pode apagar os dados.** O app guarda duas cópias, mas só o arquivo ou o código que eu salvo é seguro de verdade. A tela inicial avisa quando faz mais de 2 dias sem uma cópia.
 * **As frases extras** (8 a 12 por unidade) e o texto das gramáticas foram escritos com ajuda do Claude Code e não passaram por nenhuma outra revisão além da minha.
-* **Só o Book 1.** O Book 2 entra criando a pasta `dados/livro2/`; o app mostra o seletor de livro sozinho.
+* **Livro 2 ainda não testado no celular.** Ele entra criando a pasta `dados/livro2/`; o app mostra o seletor de livro sozinho. Os passos Leitura e Bate-papo foram testados no painel, com microfone simulado.
 
 ## 🛣️ Próximos Passos
 
