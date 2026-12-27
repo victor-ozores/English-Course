@@ -25,9 +25,9 @@ Um arquivo só, sem servidor e sem instalar nada. Conteúdo do livro *Hey, Ho, L
 
 ## 📌 Resumo
 
-Eu só aprendo um verbo de verdade quando consigo **falar** o verbo do jeito certo. Por isso construí este app em volta do microfone: cada palavra, verbo e frase tem um botão de ouvir e um botão de falar, o app escreve o que entendeu e compara **palavra por palavra** com a frase certa. Acertou, a linha fica verde. Errou, fica vermelha e mostra o que ele entendeu.
+Eu aprendo melhor **falando**, mas o microfone do navegador erra bastante. Por isso o caminho de cada unidade ficou curto e o microfone virou **opcional**: o centro agora são as **cartas com figura** (vejo a figura, digo a palavra em inglês e marco se já sei, ou arrasto a carta). Quando quero treinar a fala, o app confere **palavra por palavra** e deixa eu aceitar se o microfone errou.
 
-O conteúdo vem do livro que estou estudando: 25 módulos e 21 unidades de gramática (do, does, did, will, used to, e também at/in/on/to, artigos, plural, make/do/take...) que aparecem antes do módulo que precisa delas. Eu acrescentei o que o livro não explica, mas que quem fala português precisa saber, e mais de 400 frases novas, sempre dentro do assunto de cada módulo. Cada unidade segue a mesma ordem, a que eu aprendo melhor: **palavras, verbos, expressões, regras, frases, conversa e revisão**. As regras trazem o professor explicando o porquê (por que o *do* vem antes do verbo, por que o *did* leva o passado e o verbo volta ao normal), a comparação com o português e as pegadinhas que eu mais erro.
+O conteúdo vem do livro que estou estudando: 25 módulos e 21 unidades de gramática (do, does, did, will, used to, e também at/in/on/to, artigos, plural, make/do/take...) que aparecem antes do módulo que precisa delas. Eu acrescentei o que o livro não explica, mas que quem fala português precisa saber, e mais de 400 frases novas, sempre dentro do assunto de cada módulo. Cada unidade tem só 3 passos, rápidos: **cartas, regras e praticar** (10 exercícios sem microfone). O resto (palavras e verbos falados, frases, leitura, bate-papo, conversa e revisão) fica em **Extras**, para quando eu quiser treinar mais. As regras trazem o professor explicando o porquê (por que o *do* vem antes do verbo, por que o *did* leva o passado e o verbo volta ao normal), a comparação com o português e as pegadinhas que eu mais erro.
 
 Estudo no celular, então o app é uma página só, em tela cheia, com botões grandes, modo escuro e **sem depender de internet para tudo, menos a conferência da fala** (o Chrome precisa de internet para entender a voz). O progresso fica no navegador, em duas cópias, e eu salvo uma terceira em arquivo ou em código, porque o navegador do celular pode apagar os dados sem avisar.
 
@@ -54,7 +54,9 @@ Abre no Chrome do celular ou do computador. Na primeira vez pede a senha de aces
 | Quero... | Como |
 |---|---|
 | **Continuar de onde parei** | Toque em **Continuar** no cartão azul do início. |
-| **Aprender um verbo falando** | Etapa **Verbos**: ouça o verbo e a frase de exemplo e fale no microfone de cada linha. Todas verdes = etapa concluída. |
+| **Aprender as palavras** | Etapa **Cartas**: 10 cartas por vez, com figura. Toque em **Falar** (opcional) ou **Ver resposta** e marque **Já sei** ou **Rever depois**. |
+| **Treinar um verbo falando** | Em **Extras > Verbos**: ouça o verbo e a frase de exemplo e fale no microfone de cada linha. Todas verdes = etapa concluída. |
+| **Rever em 2 minutos** | **Cartas rápidas**, no início: 10 cartas das palavras que já vi. |
 | **Treinar só a fala** | Aba **Falar**: repetir vendo a frase, falar sem ler (do português para o inglês) ou só verbos. |
 | **Escrever sem fone** | Nas perguntas de fala, toque em **Escrever esta frase**. As palavras ficam verdes ou vermelhas enquanto eu digito. |
 | **Ver o que eu errei** | **O que errei** no início: reúne o que errei e ainda não acertei de novo. |
@@ -77,7 +79,7 @@ Abre no Chrome do celular ou do computador. Na primeira vez pede a senha de aces
 | Tela | O que mostra |
 |---|---|
 | **Início** | O fantasminha Bu com a próxima etapa e o botão Continuar, os pontos (XP), a sequência de dias, a meta do dia (10 exercícios), o treino de fala, o reforço do que errei e a trilha em zigue-zague das 46 unidades, separada por divisores animados de módulo (gramáticas em amarelo) |
-| **Unidade** | As etapas na ordem (**comece por aqui, palavras, verbos, expressões, regras, frases, conversa, revisão**), com a próxima destacada |
+| **Unidade** | Só 3 passos (**cartas, regras, praticar**), com o próximo destacado; palavras faladas, verbos, frases, leitura, bate-papo, conversa e revisão ficam em **Extras (opcional)** |
 | **Palavras e verbos** | Uma linha por item com ouvir e falar; o placar de certas, erradas e faltam; e a rodada de treino |
 | **Exercícios** | No jeito do Duolingo, com passos de progresso e painel verde ou vermelho (sem sistema de vida): falar (botão grande de microfone), falar sem ler, montar a frase com banco de palavras, "escreva em português", completar o espaço (escolhendo ou digitando), completar a conversa, qual imagem é a palavra, ligar os pares, sempre com as palavras do módulo (1 a 5 e 6 a 0 no teclado), escrever (dica em níveis e autocompletar), montar a palavra letra por letra, ouvir e escrever, escolher e "qual está certa?". Toda palavra de uma frase é tocável: fala em inglês e mostra a tradução |
 | **Falar** | Treino só de microfone, com frases da unidade atual ou de tudo o que já estudei |

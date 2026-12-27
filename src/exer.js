@@ -652,7 +652,7 @@ var EMOX = {
   walk: '🚶', run: '🏃', swim: '🏊', sing: '🎤', dance: '💃', drive: '🚗', listen: '👂', look: '👀', talk: '💬', ask: '🙋', pay: '💳', call: '📞', enter: '🚪', open: '🔓', close: '🔒', clean: '🧼', stay: '🛋️', come: '👋', love: '❤️', hate: '😠',
   pray: '🙏', laugh: '😂', smoke: '🚬', vote: '🗳️', fly: '🕊️', break: '💔', wear: '👔', forget: '🤔', bite: '🦷', hide: '🙈', give: '🎁', send: '📤', meet: '🤝', hear: '👂', hold: '✊', sit: '🪑', 'sit down': '🪑', see: '👁️', find: '🔎', use: '🔧',
   think: '💭', fight: '🥊', catch: '🧤', keep: '🗃️', feel: '😌', leave: '👋', bring: '📦', put: '📥', hit: '👊', hurt: '🤕', explain: '🗣️', share: '🤝', touch: '☝️', invite: '💌', marry: '💍', adopt: '🐾', bark: '🐕', save: '💰', choose: '👉',
-  graduate: '🎓', recommend: '👍', observe: '🔭', scare: '😱', admire: '🤩', rescue: '🚒', invent: '💡', compare: '⚖️', discuss: '🗨️', punch: '👊', dig: '⛏️', grow: '🌱', freeze: '🧊', tear: '📄', sink: '⚓', bend: '🙇', bet: '🎲', beat: '🥁',
+  graduate: '🎓', recommend: '👍', observe: '🔭', scare: '😱', admire: '🤩', rescue: '🚒', invent: '💡', compare: '⚖️', discuss: '🗨️', punch: '👊', dig: '⛏️', grow: '🌱', freeze: '🧊', tear: '📄', sink: '⚓', bend: '🙇', bet: '🎲', beat: '🏆',
   stop: '🛑', arrive: '🛬', rest: '😌', visit: '🗺️', exercise: '🏋️', 'work out': '🏋️', 'log in': '🔑', access: '🔑', download: '⬇️', jump: '🤸', 'jump rope': '🪢', type: '⌨️', answer: '💬', say: '💬', tell: '🗣️', turn: '↪️', joke: '😄', tease: '😜', mock: '😜',
   class: '🏫', course: '🎓', college: '🎓', university: '🎓', principal: '🏫', question: '❓', homework: '📝', downtown: '🏙️', account: '🏦', 'snack bar': '🍔', breakfast: '🥞', desktop: '🖥️', profile: '👤', website: '🌐', device: '📱', gadget: '📱',
   wireless: '📶', browser: '🌐', spam: '🚫', username: '👤', 'wi-fi': '📶', connection: '🔌', 'social media': '📱', clothes: '👕', vacation: '🏖️', math: '➗', reservation: '📅', tourist: '🧳', 'tour guide': '🗺️', 'amusement park': '🎢', boss: '👔',
@@ -734,6 +734,7 @@ function runCards(list, o) {
     kids.push(act); root.replaceChildren.apply(root, kids); hop(m);
   }
   function render(dirIn) {
+    if (!root.isConnected) return;
     if (!queue.length) return finish();
     var c = queue[0], revealed = false, tries = 0, busy = false, live = false, rec = null, key = c.u + '|' + c.en;
     var img = cardEmo(c.en), kind = c.verb ? 'verbo' : /\s/.test(c.en) && words(c.en).length > 1 ? 'expressão' : 'palavra';

@@ -814,14 +814,14 @@ function viewUnit(u) {
   var resumo = u.objetivo ? h('p', { class: 'small', style: 'margin:12px 0 0' }, rich(u.objetivo)) : null;
   show(uLabel(u), '#',
     h('div', { class: 'card' }, h('div', { class: 'uhead' }, m, h('div', { style: 'min-width:0' }, h('span', { class: 'tag' + (u.tipo === 'gramatica' ? ' g' : '') }, uLabel(u)), h('h2', { style: 'margin:8px 0 0' }, u.titulo))),
-      resumo, h('p', { class: 'small', style: 'margin:10px 0 0' }, p[0] + ' de ' + p[1] + ' etapas. Só ' + p[1] + ' passos para concluir.'), bar(p[0], p[1], p[0] === p[1])),
+      resumo, h('p', { class: 'small', style: 'margin:10px 0 0' }, p[0] === p[1] ? 'Unidade concluída! Os extras abaixo são opcionais.' : p[0] + ' de ' + p[1] + ' etapas. São só ' + p[1] + ' passos para concluir.'), bar(p[0], p[1], p[0] === p[1])),
     path, more);
   idle(m);
 }
 
 function viewStep(u, s) {
   var back = '#u/' + enc(u.id), fn = { cartas: stepCards, pratica: stepPratica, intro: stepIntro, palavras: stepList, verbos: stepVerbs, expressoes: stepList, regras: stepRules, frases: stepPhrases, leitura: stepRead, bate: stepTalk, dialogo: stepDialog, revisao: stepReview }[s];
-  if (!fn) return go(back);
+  if (!fn || (stepsOf(u).indexOf(s) < 0 && extrasOf(u).indexOf(s) < 0)) return go(back);
   fn(u, s, back);
 }
 function noteBox(u, s) { return teacher(u.notas[s] || INFO[s][2]); }
@@ -1338,5 +1338,5 @@ if (window.__CIFRADO && !window.__DADOS) {
   var guardada = null; try { guardada = localStorage.getItem('estudo_k'); } catch (e) {}
   if (guardada) abrir(guardada).catch(function () { trava(); }); else trava();
 } else start();
-if (/[?&]dbg/.test(location.search)) window.__dbg = { unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { runCards: runCards, deckOf: deckOf, cardEmo: cardEmo, unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
 })();
