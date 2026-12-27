@@ -644,10 +644,561 @@ var EMOX = {
   'get a job': '💼', 'go swimming': '🏊', 'go shopping': '🛍️', 'go to bed': '🛏️', 'go on vacation': '🏖️', 'have breakfast': '🥞', 'have lunch': '🍛', 'have dinner': '🍲', 'have fun': '🎉', 'have a party': '🎉', 'get tired': '😴', 'get home': '🏠',
   'make friends': '🤝', 'make a mistake': '❌', 'make a decision': '🤔', 'get an email': '📧', 'do a favor': '🤝', 'have a question': '❓', 'to date': '💑', 'to marry': '💍', 'valentine': '💝'
 };
+/* figuras para as palavras que não tinham (28/12): 'texto em minúsculas|emoji', uma por linha; palavra abstrata usa um símbolo ou uma cena */
+var EMOY = {};
+`to want|🛍️
+to like|👍
+i|🙋
+and|➕
+you|🙂👉
+to understand|💡
+we|👫
+they|👥
+what|❓
+where|🗺️
+when|⏰
+here|📌
+day|☀️
+with|🤝
+my|🙋📦
+your|👉📦
+this|👇
+i'm sorry|😔
+excuse me|🙇
+you're welcome|👌😊
+nice to meet you|🤝😊
+nice to meet you, too|🤝😄
+every day|📅
+at|📍
+the|👈
+have|🤲
+a lot|💯
+a lot of|📚
+on weekends|🎉
+to learn from|🎓
+after|⏭️
+before|⏮️
+to need|🙏
+to log out|🚪
+she|👩
+thirty|3️⃣0️⃣
+now|⏱️
+tonight|🌙
+to have|🤲
+to|➡️
+a, an|1️⃣
+thirteen|1️⃣3️⃣
+fourteen|1️⃣4️⃣
+eleven|1️⃣1️⃣
+twelve|1️⃣2️⃣
+fifteen|1️⃣5️⃣
+sixteen|1️⃣6️⃣
+seventeen|1️⃣7️⃣
+eighteen|1️⃣8️⃣
+nineteen|1️⃣9️⃣
+twenty|2️⃣0️⃣
+forty|4️⃣0️⃣
+fifty|5️⃣0️⃣
+sixty|6️⃣0️⃣
+seventy|7️⃣0️⃣
+eighty|8️⃣0️⃣
+ninety|9️⃣0️⃣
+how|🤔
+prefer|⚖️
+he|👨
+it|🧸
+favorite|🏅
+app|📱
+who|🕵️
+friend|🤗
+year|📆
+old|👴
+name|📛
+new|🆕
+always|♾️
+to google|🔍
+to photoshop|🖼️
+whatsapp me!|💬📱
+to zoom call|💻📹
+to tweet|🐦
+very|⬆️
+well|👍
+to make|🛠️
+to do|✅
+to get|📥
+rented|🔑
+need|🙏
+to check in|🏨
+to take a tour|🗺️
+to get a visa|🛂
+to come back home|🏠
+heat|🥵
+how are you?|🙂❓
+i'm feeling good|😄
+i'm fine, thanks|👍😊
+how are you doing?|🙂❓
+to prefer|⚖️
+but|↔️
+big|🐘
+to set the table|🍽️
+for breakfast|🥞
+for lunch|🍛
+for dinner|🍲
+us|🧑‍🤝‍🧑
+some|🍪
+would you like some coffee?|☕❓
+yes, please.|🙏✅
+no, thank you.|🙅
+would|🌟
+to wait|⏳
+to enjoy|😎
+professional|👔
+to hang out|🍻
+to throw a party|🎊
+i really like|😍
+i'm really good at...|🏆
+in my free time|🛋️
+to spend|💸
+to grow up|🌱
+help|🆘
+family supper|🍲👨‍👩‍👧
+birthday party|🎂
+it runs in the family|🧬
+flesh and blood|🩸
+black sheep|🐑
+like one of the family|👨‍👩‍👧‍👦❤️
+to ride|🚴
+hiking|🥾
+times|✖️
+physical education|🏃
+to go trail riding|🚵
+to go mountain biking|🚵
+how many|🔢
+once|1️⃣
+twice|2️⃣
+excuse me, can you help me?|🙋❓
+turn left.|⬅️
+go straight ahead.|⬆️
+to know|🧠
+side|↔️
+where is...?|📍❓
+can you tell me...?|🗣️❓
+go straight ahead|⬆️
+by the side|↔️
+can you see...?|👀❓
+marriage|💒
+minister|⛪
+beautiful|🌺
+someone|🧑
+to get engaged|💍
+to go on a date|🍷
+to have a crush on...|😍
+moment|⏱️
+near|🤏
+what are you doing?|🤷
+i'm on my way.|🚶
+i'm coming!|🏃
+what's going on?|😮❓
+to be|🧍
+far|🔭
+from|🛫
+small|🐜
+fluently|🗣️
+other|🔀
+another|🔁
+everybody|👨‍👩‍👧‍👦
+next|⏩
+i grew up|🌳
+i was born in...|👶
+i am from...|🌎
+honest|😇
+local|🏘️
+to have a snack|🥪
+i'd like|🌟
+very much|💯
+last night|🌃
+last week|📆⏮️
+last year|📆⏮️
+two days ago|2️⃣📅
+in 2020|🗓️
+when i was a child|🧒
+him|👨
+that|👉
+all|🌐
+what did you do yesterday?|📅❓
+did you have a good time?|🎉❓
+i didn't know that.|🤷
+what happened?|😮
+character|🎭
+last|🏁
+i binge-watched this series|📺🍿
+that's my song!|🎵
+never heard of it!|🙉
+to bid|🔨
+to shut|🚪
+to begin|▶️
+to wake|⏰
+to stand|🧍‍♂️
+to become|🦋
+to forgive|🕊️
+because|🔗
+their|👥📦
+about|💬
+hard|🪨
+i forgot!|🤦
+what did you say?|🗣️❓
+i knew it!|😏
+i got it!|💡
+to improve|📈
+vitamin|💊
+smoothie|🥤
+physical|💪
+balanced|⚖️
+more|➕
+only|☝️
+a day|📆
+i am in good shape|💪
+a pair of|👟
+working time|🕘💼
+on the holiday|🎄
+on vacation|🏖️
+to pass|✅
+will|🔮
+if you want.|😊
+what if...?|🤔
+if not, ...|❌
+docile|🐕
+aggressive|🐊
+monkey see monkey do|🐒
+last month|🗓️⏮️
+night owl|🦉
+next week|🗓️⏩
+next month|🗓️⏩
+next year|📆⏩
+this weekend|🎉
+soon|🔜
+in two days|2️⃣🔜
+what are your plans?|📝
+i don't know yet.|🤷
+see you tomorrow!|👋
+mood|😊😢
+ironic|😏
+irreverent|😜
+parody|🎭
+pun|🤪
+comic|🤣
+just|🤏
+situation|📋
+practice|🏋️
+any|🎲
+life|💚
+show-off|💅
+he killed it!|🔥
+he bombed!|💣
+to carry|🎒
+to promise|🤞
+anyone|🧑
+already|✔️
+later|🕐
+i'll be right back.|🔙
+i promise.|🤞
+i'll think about it.|💭
+i'll let you know.|📲
+maybe.|🤷
+don't worry.|🧘
+why|🤨
+actually|☝️
+this is why|🔍
+homestay family|🏠🌍
+i wish i could|🌠
+to try|🧪
+important|❗
+descendant|👶🌳
+conflict|⚔️
+stereotype|🏷️
+nod|👍
+something|🎁
+reaction|⚡
+our|🙌📦
+considered|📋
+as|⚖️
+to be proud|🦚
+local custom|🎎
+inside joke|🤫
+when i was a kid|🧒
+when she was little|👧
+cowboys and indians|🤠
+used to|⏪
+little|🤏
+hide and seek|🙈
+monkey bars|🧗
+to believe|🙏
+to intend|🎯
+agnostic|🤷‍♂️
+popular|🌟
+true|✅
+guy|🧔
+thing|📦
+his|👨📦
+her|👩📦
+its|🐕📦
+can|💪
+to name|🏷️
+to broadcast|📡
+to televise|📺
+like|👯
+place|📍
+almost|🕛
+among|🧑‍🤝‍🧑
+between|↔️
+even|😮
+likely|🌤️
+opinion|💭
+there is|☝️
+there are|✌️
+the most|🥇
+to gain ground|📈
+what about you?|🙂👉
+to die|💀
+most|🏆
+curious|🧐
+whole|🍕
+until|🏁
+won|🥇
+i was|🕰️🧍
+you were|🕰️👉
+he was|🕰️👨
+she was|🕰️👩
+it was|🕰️🧸
+we were|🕰️👥
+they were|🕰️👥
+live on tv|📺🔴
+than|⚖️
+less|➖
+younger|👶
+older|👴
+bigger|🐘
+smaller|🐜
+cheaper|🏷️
+better|👍
+worse|👎
+to argue|🗯️
+to release|🚀
+endless|♾️
+feud|🥊
+nowadays|📱
+written|✍️
+by|🔖
+built|🏗️
+similarity|👯
+usually|🔁
+kind|🏷️
+to complain|😤
+enough|✋
+sacrifice|🙏
+easily|🪶
+difficult|🧗
+propensity|🧲
+to know how|🧠🛠️
+to inspire|✨
+to change|🔄
+remarkable|🌟
+unique|🦄
+way|🛤️
+in the case|📋
+to start|🏁
+to happen|💥
+worldwide|🌍
+ancient|🏛️
+origin|🌱
+culture|🎭
+these|👇👇
+to take advantage|🏆
+known|📢
+vision|👁️
+magnate|🎩
+main|🥇
+source|⛲
+everything|🌐
+fact|📌
+inspiration|💡
+possible|👌
+flying|🕊️
+distant|🌌
+to be like|👯
+going to|🔜
+wrong|❌
+could|🙋
+should|👆
+advanced|🎓
+purpose|🎯
+capacity|🔋
+ground|🌱
+have you ever|❓⏳
+at the same time|⏱️✌️
+to decide|⚖️
+to follow|👣
+especially|⭐
+profession|👔
+junior high|🏫
+yet|⏳
+ago|⏪
+forever|♾️
+right after|⏭️
+just like|👯
+a few|🤏
+me|🙋
+them|👥
+card|💳
+common|🤝
+teenager|🛹
+those|👉👉
+first|🥇
+if|🤔
+beggar|🥺
+still|⏸️
+in advance|📅⏩
+bad times|⛈️
+to give up|🏳️
+to end|🛑
+general|🌐
+date|📅
+also|➕
+too|➕
+popularity|📈
+personally|🧑
+around the world|🌍
+to have a crush on|😍
+old school|📼
+to ask someone out|💌
+including|📎
+set|🎬
+anybody|🧑
+nobody|🚫
+have just|✅⏱️
+to fall in love|💘
+there was|☝️⏪
+there were|✌️⏪
+there wasn't|🚫☝️
+there weren't|🚫✌️
+ever|🕰️
+never|🚫
+been|🧳
+seen|👀
+swum|🏊
+driven|🚗
+eaten|🍽️
+so|➡️
+when i was|🧒
+holiday|🎄
+last holiday|🎄⏮️
+pretty good|👌
+to end up|🏁
+from now on|⏩
+to depend|🪢
+lover|😍
+well-behaved|😇
+snobbish|🧐
+to walk the dog|🐕
+to shower the pet|🛁🐶
+to feed the pet|🥣🐶
+to play with the pet|🎾🐶
+politician|🏛️
+political|🗳️
+saying|💬
+increasing|📈
+decreasing|📉
+huge|🐋
+extreme|🔥
+vice|🥈
+representative|🗳️
+councilor|🏛️
+federal|🏛️
+idle|🛋️
+house of representatives|🏛️
+compulsory vote|🗳️
+more and more|📈
+to damage|💔
+counteradvertising|📢
+subject|📖
+since|📆
+conservative|🎩
+same|🟰
+stance|🧍
+against|🛑
+pro|👍
+clear|🔍
+way more|➕➕
+there should be|☝️👆
+should there be|❓☝️
+there shouldn't be|🚫☝️
+never heard of|🙉
+to spread|🦠
+according|📄
+rabies|🐕🦠
+related|🔗
+trauma|😨
+to be afraid of|😨
+to flunk|📝❌
+easy|🪶
+numbers|🔢
+school times|🏫
+probably|🌤️
+jack|🚗🔧
+economical|💰
+first car|🥇🚗
+brand new car|🚗🆕
+high|⬆️
+low|⬇️
+good|👍
+bad|👎
+many|🔢
+without|🚫
+it doesn't matter|🤷
+i don't care|😐
+to leave home|🏠👋
+to interact|💬
+maybe|🤷
+demanding|😠
+picky|🧐
+false|❌
+interaction|💬
+strange|👽
+taste|👅
+get along|🤝
+very well|👍
+a little more|🤏➕
+really|💯
+hardly|🤏
+unexplainable|❓
+explainable|💡
+unreasonable|🤪
+reasonable|🧠
+besides|➕
+extremely|🔥
+scared|😱
+to be afraid|😱
+one of the|☝️
+most people|👥
+fussy behavior|🙄
+to marvel|🤩
+desire|✨
+possibility|🎲
+similar|👯
+condition|📋
+fauna|🦁
+both|✌️
+terrifying|😱
+either or|🔀
+to expect|🤞
+extra|➕
+opportunity|🚪
+sports practice|⚽
+it's like|👯`.split('\n').forEach(function (l) { var i = l.indexOf('|'); if (i > 0) EMOY[l.slice(0, i)] = l.slice(i + 1); });
 function cardEmo(en) {
   var k = String(en || '').toLowerCase().replace(/^(a|an|the) /, '').trim(), k2 = k.replace(/^to /, '');
   var e = emoKey(en); if (e) return EMO[e];
-  return EMOX[k] || EMOX[k2] || '';
+  return EMOX[k] || EMOX[k2] || EMOY[String(en || '').toLowerCase().trim()] || EMOY[k] || EMOY[k2] || '';
 }
 /* baralho de uma etapa (verbos, palavras ou expressões), na ordem do livro */
 function deckOf(u, k) {
