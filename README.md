@@ -6,8 +6,8 @@
 
 # 🦜 Falô English
 
-**App de estudo de inglês feito para o celular, centrado em falar: o microfone confere cada palavra que eu digo e a linha fica verde ou vermelha. A Tuca, a tucana do app, comemora os acertos.**
-Um arquivo só, sem servidor e sem instalar nada. Conteúdo do livro *Hey, Ho, Let's Go!* (Book 1, material Beehive ESL dos professores da Casa na Árvore), em 46 unidades, com o porquê de cada regra explicado. O Livro 2 (*English Strikes Back!*, mais 33 unidades) já está no app, com textos para **ler em voz alta** e bate-papo falado.
+**App de estudo de inglês feito para o celular, que segue a ordem do livro: primeiro os verbos, depois as palavras e as expressões, depois as regras e as frases. O Bu, o fantasminha do app, comemora os acertos.**
+Um arquivo só, sem servidor e sem instalar nada. Conteúdo do livro *Hey, Ho, Let's Go!* (Book 1, material Beehive ESL dos professores da Casa na Árvore), em 46 unidades, com o porquê de cada regra explicado. O Livro 2 (*English Strikes Back!*, mais 33 unidades) já está no app, com textos para ouvir, entender e **ler em voz alta**.
 
 [![Abrir o app](docs/img/botoes/abrir-app.svg)](https://victor-ozores.github.io/English-Course/)&nbsp;&nbsp;&nbsp;![Acesso com senha](docs/img/botoes/privado.svg)
 
@@ -25,7 +25,7 @@ Um arquivo só, sem servidor e sem instalar nada. Conteúdo do livro *Hey, Ho, L
 
 ## 📌 Resumo
 
-Eu aprendo melhor **falando**, mas o microfone do navegador erra bastante. Por isso o caminho de cada unidade ficou curto e o microfone virou **opcional**: o centro agora são as **cartas com figura** (vejo a figura, digo a palavra em inglês e marco se já sei, ou arrasto a carta). Quando quero treinar a fala, o app confere **palavra por palavra** e deixa eu aceitar se o microfone errou.
+Eu aprendo melhor **falando**, mas o microfone do navegador erra bastante. Por isso o microfone virou **opcional** e o caminho de cada unidade segue a ordem do livro: **cartas com figura** para verbos, palavras e expressões (vejo a figura, digo a palavra em inglês e marco se já sei, ou arrasto a carta), e depois regras, frases e revisão. Quando quero treinar a fala, o app confere **palavra por palavra** e deixa eu aceitar se o microfone errou.
 
 O conteúdo vem do livro que estou estudando: 25 módulos e 21 unidades de gramática (do, does, did, will, used to, e também at/in/on/to, artigos, plural, make/do/take...) que aparecem antes do módulo que precisa delas. Eu acrescentei o que o livro não explica, mas que quem fala português precisa saber, e mais de 400 frases novas, sempre dentro do assunto de cada módulo. Cada unidade segue a ordem do livro, uma etapa de cada vez: **verbos, palavras, expressões, regras, frases, leitura, conversa e revisão** (só aparecem as etapas que a unidade tem). Verbos, palavras e expressões são cartas com figura; o resto é sem microfone. A próxima etapa só abre quando a anterior termina. As regras trazem o professor explicando o porquê (por que o *do* vem antes do verbo, por que o *did* leva o passado e o verbo volta ao normal), a comparação com o português e as pegadinhas que eu mais erro.
 
@@ -231,7 +231,7 @@ Para mudar uma frase, edito o `.txt` da unidade (o formato está em `dados/_mode
 * **Testei com um microfone simulado.** Os testes de tela rodaram num navegador Chromium simulando um celular de 375 x 812, em claro e escuro, com respostas de voz simuladas. **Não testei com a minha voz de verdade, nem em celular de verdade**, nem no Safari ou no Firefox.
 * **O navegador do celular pode apagar os dados.** O app guarda duas cópias, mas só o arquivo ou o código que eu salvo é seguro de verdade. A tela inicial avisa quando faz mais de 2 dias sem uma cópia.
 * **As frases extras** (8 a 12 por unidade) e o texto das gramáticas foram escritos com ajuda do Claude Code e não passaram por nenhuma outra revisão além da minha.
-* **Livro 2 ainda não testado no celular.** Ele entra criando a pasta `dados/livro2/`; o app mostra o seletor de livro sozinho. Os passos Leitura e Bate-papo foram testados no painel, com microfone simulado.
+* **Livro 2 ainda não testado no celular.** Ele entra criando a pasta `dados/livro2/`; o app mostra o seletor de livro sozinho. A etapa Leitura foi testada no painel, com microfone simulado; o bate-papo foi retirado da trilha em 28/12.
 
 ## 🛣️ Próximos Passos
 

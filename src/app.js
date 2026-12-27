@@ -482,7 +482,7 @@ function clean(o, local) {
     if (Object.keys(t).length) f.cards[k] = t;
   });
   if (local && o.round && typeof o.round === 'object' && typeof o.round.rid === 'string' && Array.isArray(o.round.q) && o.round.q.length && o.round.q.length <= 40) {
-    var okT = ['dlg', 'choose', 'quiz', 'fix', 'write', 'auto', 'listen', 'spell', 'tiles', 'gap', 'pairs', 'speak', 'say', 'talk'];
+    var okT = ['dlg', 'choose', 'quiz', 'fix', 'write', 'auto', 'listen', 'spell', 'tiles', 'gap', 'pairs', 'speak', 'say'];
     var qq = o.round.q.filter(function (c) { return c && c.q && okT.indexOf(c.q.t) >= 0; });
     if (qq.length === o.round.q.length) f.round = { rid: o.round.rid.slice(0, 80), ts: +o.round.ts || 0, total: Math.max(1, +o.round.total || qq.length), first: Math.max(0, +o.round.first || 0), xp: Math.max(0, +o.round.xp || 0), q: qq.map(function (c) { return { q: c.q, retry: !!c.retry, soft: !!c.soft }; }) };
   }
@@ -526,7 +526,7 @@ function calAdd(pairs) {
 function fopt(extra) { var o = { cal: S.cal, soft: SOFTW }; for (var k in extra) o[k] = extra[k]; return o; }
 function hardAdd(en) { if (en) { S.dif[en] = Math.min((S.dif[en] || 0) + 1, 9); } }
 function hardOk(en) { if (en && S.dif[en]) { S.dif[en]--; if (S.dif[en] <= 0) delete S.dif[en]; } }
-function doneCount() { var n = 0; Object.keys(S.prog).forEach(function (k) { n += Object.keys(S.prog[k].steps).length; }); return n; }
+function doneCount() { var n = 0; Object.keys(S.prog).forEach(function (k) { var u = UNITS[k]; n += u ? stepsOf(u).filter(function (x) { return done(u, x); }).length : 0; }); return n; }
 function stamp() { var d = new Date(); function z(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
 function snapshot() { var o = JSON.parse(JSON.stringify(S)); delete o.round; o.app = 'estudo-ingles'; o.exportedAt = new Date().toISOString(); return JSON.stringify(o, null, 1); }
 function saved(cb) { S.bk = Date.now(); save(); if (cb) cb(); }
@@ -697,9 +697,9 @@ var INFO = {
    Cada etapa só abre quando a anterior termina. Só aparecem as etapas que a unidade tem. */
 var CATS = ['verbos', 'palavras', 'expressoes'];
 function catItems(u, k) {
-  var l = k === 'verbos' ? sec(u, 'verbos').filter(function (v) { return words(v[0]).length <= 3; }) : k === 'palavras' ? wordList(u) : sec(u, 'expressoes');
-  l = l.map(function (p) { return [p[0], p[1], p[2] || '']; });
-  if (k !== 'verbos') l = l.filter(function (p) { return words(p[0]).length <= 3 && !/[,;()]/.test(p[0]) && !/[()\/]/.test(p[1]) && String(p[1]).length <= 26; });
+  var l = k === 'verbos' ? sec(u, 'verbos') : k === 'palavras' ? wordList(u) : sec(u, 'expressoes');
+  /* tudo o que o livro lista vira carta; só sai o que não cabe numa carta (muito longo) */
+  l = l.filter(function (p) { return words(p[0]).length <= (k === 'expressoes' ? 7 : 5) && String(p[1]).length <= 48; }).map(function (p) { return [p[0], p[1], p[2] || '']; });
   return uniq(l);
 }
 /* categoria com menos de 3 itens não vira etapa: os itens vão para a categoria seguinte (ou para a anterior, se for a última) */
@@ -732,7 +732,7 @@ function progOf(u) { var s = stepsOf(u), n = s.filter(function (x) { return done
 function uLabel(u) { return u.tipo === 'gramatica' ? 'Gramática' : 'Módulo ' + u.num; }
 function nextUnit() { var us = book().units; for (var i = 0; i < us.length; i++) if (nextStep(us[i])) return us[i]; return null; }
 function stepHash(u, s) { return '#u/' + enc(u.id) + '/' + s; }
-function finish(u, s) { mark(u, s); go('#u/' + enc(u.id)); }
+function finish(u, s) { mark(u, s); var n = nextStep(u); go(n ? stepHash(u, n) : '#u/' + enc(u.id)); }
 
 /* ===== início ===== */
 /* os divisores de módulo: a linha abre do centro e a etiqueta "pula" quando entram na tela */

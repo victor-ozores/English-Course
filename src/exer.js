@@ -453,51 +453,6 @@ function speakLike(q, c, hidden) {
 QV.speak = function (q, c) { speakLike(q, c, false); };
 QV.say = function (q, c) { speakLike(q, c, true); };
 
-/* bate-papo: pergunta aberta, a pessoa responde falando; vale falar frase de 3+ palavras (ou "Já respondi" sem microfone) */
-QV.talk = function (q, c) {
-  var live = false, rec = null, ended = false, tries = 0, showPt = false;
-  var res = h('div'), heard = h('div', { class: 'heard' }), ptEl = h('div', { class: 'small tpt', style: 'display:none;text-align:center;margin:.4rem 0' }, q.pt);
-  var mic = h('button', { type: 'button', class: 'micbar', 'aria-label': 'Responder falando' }), lab = h('span', null, 'Toque e responda');
-  function setMic(on, text) { mic.replaceChildren(ico(on ? 'stop' : 'mic', 28), lab); lab.textContent = text; mic.classList.toggle('live', false); }
-  function idle(t) { live = false; setMic(false, t || 'Toque e responda'); }
-  setMic(false, 'Toque e responda');
-  c.setSkip('Pular esta');
-  function pass(fb) { ended = true; c.done(true, fb, null, false); }
-  c.box.append(xq('Responda falando:'), scene(q.en, { spk: true, seed: q.en }), ptEl,
-    h('div', { class: 'xtools' }, h('button', { type: 'button', onclick: function () { speak(q.en, 0.55); } }, ico('spk', 18), 'Ouvir devagar'),
-      h('button', { type: 'button', onclick: function () { showPt = !showPt; ptEl.style.display = showPt ? '' : 'none'; } }, 'Ver tradução')),
-    h('p', { class: 'small', style: 'text-align:center' }, 'Não existe resposta certa. Fale em inglês, com frases curtas.'), mic, heard, res);
-  function onSR(alts, err) {
-    if (ended) return;
-    idle();
-    if (!alts) {
-      res.replaceChildren(h('div', { class: 'msg warn' }, err === 'not-allowed' || err === 'service-not-allowed' ? 'O navegador bloqueou o microfone. Libere o microfone para este site.' : 'Não ouvi nada. Tente de novo, perto do celular.'),
-        h('div', { class: 'actions' }, btn('Já respondi em voz alta', function () { pass(h('div', null, 'Boa! Falar em voz alta já é treino.')); })));
-      return;
-    }
-    tries++;
-    var best = alts.reduce(function (a, b) { return words(b).length > words(a).length ? b : a; }, '');
-    if (words(best).length >= 3) { pass(h('div', null, 'Muito bem! Você respondeu em inglês.')); return; }
-    res.replaceChildren(h('div', { class: 'msg bad' }, h('strong', null, 'Quase. '), 'Tente responder com uma frase inteira, de 3 palavras ou mais. Exemplo: ', h('b', null, 'I like it very much.')),
-      h('div', { class: 'actions' }, tries >= 2 ? btn('Já respondi em voz alta', function () { pass(h('div', null, 'Boa! Falar em voz alta já é treino.')); }) : null));
-  }
-  function onRec(url) {
-    if (ended) return; idle('Toque para gravar de novo');
-    if (!url) { res.replaceChildren(h('div', { class: 'msg warn' }, 'Não consegui gravar. Tente de novo.')); return; }
-    tries++; var au = new Audio(url);
-    res.replaceChildren(h('div', { class: 'msg info' }, 'Ouça a sua resposta. Ficou boa?'),
-      h('div', { class: 'actions' }, btn('Minha voz', function () { quiet(); au.currentTime = 0; au.play(); }, '', 'spk'), btn('Ficou boa', function () { pass(h('div', null, 'Muito bem!')); }, 'primary')));
-  }
-  mic.onclick = function () {
-    if (live) { if (rec) rec.stop(); return; }
-    res.replaceChildren(); heard.textContent = '';
-    if (SRC()) { live = true; setMic(true, 'Preparando o microfone...'); rec = listen(null, onSR, null, function () { if (!live) return; mic.classList.add('live'); lab.textContent = 'Pode falar agora!'; }); }
-    else if (canRecord()) { live = true; setMic(true, 'Gravando... toque para parar'); mic.classList.add('live'); rec = record(onRec); }
-    else res.replaceChildren(h('div', { class: 'msg info' }, 'Este navegador não libera o microfone. Responda em voz alta e marque.'), h('div', { class: 'actions' }, btn('Já respondi em voz alta', function () { pass(h('div', null, 'Boa!')); }, 'primary')));
-  };
-  speak(q.en);
-};
-
 /* "Complete a conversa": monta uma pergunta a partir de duas falas seguidas da conversa da unidade */
 function mkDlg(u, avoid) {
   var ls = sec(u, 'dialogo'); if (ls.length < 2) return null;
@@ -697,7 +652,7 @@ function cardEmo(en) {
 /* baralho de uma etapa (verbos, palavras ou expressões), na ordem do livro */
 function deckOf(u, k) {
   var l = (catPlan(u).items[k] || []);
-  return l.map(function (p) { var vb = /^to /i.test(p[0]); return { en: p[0], pt: p[1], past: vb && p[2] && p[2] !== p[0].replace(/^to /, '') ? p[2] : '', u: u.id, verb: vb }; });
+  return l.map(function (p) { var vb = /^to /i.test(p[0]); return { en: p[0], pt: p[1], past: vb && p[2] && p[2] !== p[0].replace(/^to /, '') ? p[2] : '', u: u.id, verb: vb, cat: k }; });
 }
 function boxOf(uid, en) { return (S.cards && S.cards[uid] && S.cards[uid][en]) || 0; }
 function setBox(uid, en, b) { S.cards = S.cards || {}; (S.cards[uid] = S.cards[uid] || {})[en] = Math.max(0, Math.min(3, b)); save(); }
@@ -735,7 +690,7 @@ function runCards(list, o) {
     if (!root.isConnected) return;
     if (!queue.length) return finish();
     var c = queue[0], revealed = false, tries = 0, busy = false, live = false, rec = null, key = c.u + '|' + c.en;
-    var img = cardEmo(c.en), kind = c.verb ? 'verbo' : /\s/.test(c.en) && words(c.en).length > 1 ? 'expressão' : 'palavra';
+    var img = cardEmo(c.en), kind = c.verb ? 'verbo' : c.cat === 'expressoes' ? 'expressão' : c.cat ? 'palavra' : /\s/.test(c.en) && words(c.en).length > 1 ? 'expressão' : 'palavra';
     var imgEl = h('div', { class: 'fimg' + (img ? '' : ' noimg') }, img ? h('span', { 'aria-hidden': 'true' }, img) : mascot(86, 'think'));
     var enEl = h('div', { class: 'fen' }), msg = h('div', { class: 'fmsg' }), ctl = h('div', { class: 'fctl' });
     var cardEl = h('div', { class: 'fcard' + (dirIn && !reduced() ? ' in' + dirIn : '') }, imgEl, h('div', { class: 'fkind' }, kind), h('div', { class: 'fpt' }, c.pt), enEl);
