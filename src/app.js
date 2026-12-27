@@ -52,6 +52,8 @@ var ICO = {
   off: '<path d="M4 9v6h4l5 4V5L8 9H4zM17 9l4 6M21 9l-4 6"/>',
   read: '<path d="M3 5.5C6 4.5 9.5 5 12 7c2.5-2 6-2.5 9-1.5v13C18 17.500 14.500 18 12 20c-2.5-2-6-2.5-9-1.5z"/><path d="M12 7v13"/>',
   talk: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  cards: '<rect x="4" y="7" width="13" height="13" rx="2.5"/><path d="M8 4h11a1 1 0 0 1 1 1v11"/>',
+  eye: '<path d="M2 12s3.5-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   redo: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>', cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c2 2 10 2 12 0v-4.5"/>'
 };
 function ico(n, size, fill) {
@@ -454,7 +456,7 @@ function verbItem(u, v) {
 
 /* ===== estado e salvamento ===== */
 var SK = 'estudo_v1', NOSTORE = false, S;
-function fresh() { return { v: 1, prog: {}, dif: {}, cal: {}, bk: 0, sn: 0, seen: {}, said: {}, round: null, xp: 0, streak: 0, best: 0, last: '', today: null, cfg: { vel: 0.85, livro: BOOKS[0] ? BOOKS[0].id : '', som: true, vol: 0.5, toque: false, vib: true, tema: 'escuro', fonte: 'm' } }; }
+function fresh() { return { v: 1, prog: {}, dif: {}, cal: {}, bk: 0, sn: 0, seen: {}, said: {}, cards: {}, round: null, xp: 0, streak: 0, best: 0, last: '', today: null, cfg: { vel: 0.85, livro: BOOKS[0] ? BOOKS[0].id : '', som: true, vol: 0.5, toque: false, vib: true, tema: 'escuro', fonte: 'm' } }; }
 function clean(o, local) {
   var f = fresh();
   if (!o || o.v !== 1 || typeof o.prog !== 'object' || !o.prog) return null;
@@ -473,6 +475,11 @@ function clean(o, local) {
       if (Object.keys(t).length) f.said[k] = t;
     });
   }
+  if (o.cards && typeof o.cards === 'object') Object.keys(o.cards).slice(0, 120).forEach(function (k) {
+    var v = o.cards[k], t = {}; if (!v || typeof v !== 'object' || k.length > 90) return;
+    Object.keys(v).slice(0, 120).forEach(function (w) { var n = +v[w]; if (n >= 0 && n <= 3 && w.length < 60) t[w] = Math.floor(n); });
+    if (Object.keys(t).length) f.cards[k] = t;
+  });
   if (local && o.round && typeof o.round === 'object' && typeof o.round.rid === 'string' && Array.isArray(o.round.q) && o.round.q.length && o.round.q.length <= 40) {
     var okT = ['dlg', 'choose', 'quiz', 'fix', 'write', 'auto', 'listen', 'spell', 'tiles', 'gap', 'pairs', 'speak', 'say', 'talk'];
     var qq = o.round.q.filter(function (c) { return c && c.q && okT.indexOf(c.q.t) >= 0; });
@@ -497,7 +504,12 @@ function idbGet(cb) { idbOpen(function (db) { if (!db) return cb(null); try { va
 var RESTORED = 0;
 function save() { S.ts = Date.now(); var t = JSON.stringify(S); try { localStorage.setItem(SK, t); } catch (e) { NOSTORE = true; } idbSet(t); }
 function P(u) { return S.prog[u.id] || (S.prog[u.id] = { steps: {} }); }
-function done(u, s) { return !!(S.prog[u.id] && S.prog[u.id].steps[s]); }
+function done(u, s) {
+  var st = S.prog[u.id] && S.prog[u.id].steps; if (!st) return false; if (st[s]) return true;
+  if (s === 'pratica') return !!st.revisao;
+  if (s === 'cartas') { var ks = ['palavras', 'verbos', 'expressoes'].filter(function (k) { return k === 'palavras' ? wordList(u).length : sec(u, k).length; }); return ks.length > 0 && ks.every(function (k) { return st[k]; }); }
+  return false;
+}
 function mark(u, s) { var novo = !P(u).steps[s]; P(u).steps[s] = 1; if (novo) gain(30, false); save(); }
 function calCount() { var n = 0; Object.keys(S.cal || {}).forEach(function (t) { n += S.cal[t].length; }); return n; }
 function calAdd(pairs) {
@@ -674,17 +686,25 @@ var INFO = {
   verbos: ['Verbos', 'Aprender falando: repetir e depois falar sem ler.', 'Verbo se aprende **falando**. Na lista, o verbo vem com **to** na frente: **to eat** é "comer". Na frase com um verbo só, o to some: {{I eat bread.|Eu como pão.}} Ouça cada um, e depois treine no microfone: primeiro você repete, depois fala sem ler.', 'bolt'],
   expressoes: ['Expressões', 'Blocos prontos de educação e do dia a dia.', 'São expressões prontas. Decore como um bloco inteiro, sem traduzir palavra por palavra.', 'chat'],
   regras: ['Regras (o porquê)', 'Por que a frase é montada assim, com pegadinhas.', 'Agora o porquê. Cada regra traz a ideia, a fórmula, a comparação com o português, exemplos e os erros mais comuns.', 'bulb'],
+  cartas: ['Cartas', 'Figura + palavra: diga ou veja e marque. 10 por vez.', 'Cartinhas com figura. Veja a figura, diga a palavra em inglês e marque se já sabe.', 'cards'],
+  pratica: ['Praticar', '10 exercícios rápidos, sem microfone.', '', 'target'],
   frases: ['Frases', 'Tudo junto: falar, arrastar, escrever e ouvir.', 'Hora de usar tudo junto. O modo misto alterna falar, arrastar, escrever e ouvir.', 'lines'],
   leitura: ['Leitura', 'Ouça o texto do livro e leia em voz alta.', 'Este é o texto do livro. **1)** Ouça tudo. **2)** Toque nas palavras que não conhecer. **3)** Leia em voz alta, uma frase por vez. Se errar, não tem problema: ouça de novo e tente outra vez.', 'read'],
   bate: ['Bate-papo', 'Responda em voz alta, com as suas palavras.', 'Agora é com você. Ouça a pergunta e **responda falando em inglês**, com as suas palavras. Não existe resposta certa: o importante é falar. Frases curtas servem.', 'talk'],
   dialogo: ['Conversa', 'Uma cena de verdade: ouça e fale a sua parte.', 'Uma conversa usando o que você aprendeu. Ouça, veja a tradução se precisar e depois fale a sua parte.', 'chat2'],
   revisao: ['Revisão final', '12 perguntas misturadas. 70% de primeira conclui.', '', 'target']
 };
+/* trilha curta (obrigatória): Cartas > Regras > Praticar. O resto virou "extras" (opcional) */
 function stepsOf(u) {
+  var s = [];
+  if (unitWords(u).length >= 4) s.push('cartas');
+  if (u.lessons.length) s.push('regras');
+  s.push('pratica'); return s;
+}
+function extrasOf(u) {
   var s = ['intro'];
   if (wordList(u).length) s.push('palavras');
   ['verbos', 'expressoes'].forEach(function (k) { if (sec(u, k).length) s.push(k); });
-  if (u.lessons.length) s.push('regras');
   if (readSents(u).length) s.push('leitura');
   if (sentPool(u).length) s.push('frases');
   if (sec(u, 'bate').length) s.push('bate');
@@ -740,7 +760,7 @@ function viewHome() {
     h('div', null, h('h3', null, 'Meta de hoje'), h('p', null, t.n >= GOAL ? 'Batida! Cada exercício extra dá mais pontos.' : 'Faça ' + GOAL + ' exercícios hoje para manter a sequência.'))));
   var nd = Object.keys(S.dif).length;
   kids.push(h('div', { class: 'quick' },
-    h('button', { type: 'button', onclick: function () { go('#f'); } }, h('span', { class: 'qi' }, ico('mic')), h('span', null, h('b', null, 'Treino de fala'), h('span', { class: 'small' }, 'Só microfone, 5 minutos'))),
+    h('button', { type: 'button', onclick: function () { go('#c'); } }, h('span', { class: 'qi' }, ico('cards')), h('span', null, h('b', null, 'Cartas rápidas'), h('span', { class: 'small' }, '10 cartas, 2 minutos'))),
     h('button', { type: 'button', disabled: !nd, onclick: playHard }, h('span', { class: 'qi g' }, ico('redo')), h('span', null, h('b', null, 'O que errei'), h('span', { class: 'small' }, nd ? nd + ' para reforçar' : 'Nada por enquanto')))));
   if (RESTORED) kids.push(h('div', { class: 'msg ok', style: 'margin:0 0 14px' }, 'Recuperei o seu progresso (' + RESTORED + ' etapas) de uma cópia que o navegador guardou.'));
   if (NOSTORE) kids.push(h('div', { class: 'msg warn', style: 'margin:0 0 14px' }, 'Este navegador não está guardando seu progresso. Salve uma cópia ao terminar (aba Progresso).'));
@@ -781,22 +801,26 @@ function viewHome() {
 /* ===== unidade ===== */
 function viewUnit(u) {
   var ns = nextStep(u), p = progOf(u), path = h('div', { class: 'path' }), m = mascot(64, p[0] === p[1] ? 'cheer' : 'happy');
-  stepsOf(u).forEach(function (s) {
-    var dn = done(u, s), nx = ns === s;
-    path.append(h('button', { type: 'button', class: 'ustep' + (dn ? ' done' : '') + (nx ? ' next' : ''), onclick: function () { sfx('tap'); go(stepHash(u, s)); } },
+  function row(s, extra) {
+    var dn = done(u, s), nx = !extra && ns === s;
+    return h('button', { type: 'button', class: 'ustep' + (dn ? ' done' : '') + (nx ? ' next' : '') + (extra ? ' extra' : ''), onclick: function () { sfx('tap'); go(stepHash(u, s)); } },
       h('span', { class: 'nb' }, ico(dn ? 'check' : INFO[s][3], 26)),
       h('span', { class: 'ut' }, h('span', { class: 't' }, INFO[s][0]), h('span', { class: 'd' }, INFO[s][1])),
-      nx ? h('span', { class: 'pill' }, 'Próxima') : dn ? null : ico('chevR', 18)));
-  });
+      nx ? h('span', { class: 'pill' }, 'Próxima') : dn ? null : ico('chevR', 18));
+  }
+  stepsOf(u).forEach(function (s) { path.append(row(s)); });
+  var ex = extrasOf(u), exBox = h('div', { class: 'path extras' }); ex.forEach(function (s) { exBox.append(row(s, true)); });
+  var more = h('details', { class: 'xtra' }, h('summary', null, 'Extras para treinar mais (opcional)'), h('p', { class: 'small' }, 'Nada aqui é obrigatório. Use quando quiser praticar falando, ler o texto ou rever a unidade.'), exBox);
+  var resumo = u.objetivo ? h('p', { class: 'small', style: 'margin:12px 0 0' }, rich(u.objetivo)) : null;
   show(uLabel(u), '#',
     h('div', { class: 'card' }, h('div', { class: 'uhead' }, m, h('div', { style: 'min-width:0' }, h('span', { class: 'tag' + (u.tipo === 'gramatica' ? ' g' : '') }, uLabel(u)), h('h2', { style: 'margin:8px 0 0' }, u.titulo))),
-      h('p', { class: 'small', style: 'margin:12px 0 0' }, p[0] + ' de ' + p[1] + ' etapas. Siga na ordem: cada uma prepara a próxima.'), bar(p[0], p[1], p[0] === p[1])),
-    path);
+      resumo, h('p', { class: 'small', style: 'margin:10px 0 0' }, p[0] + ' de ' + p[1] + ' etapas. Só ' + p[1] + ' passos para concluir.'), bar(p[0], p[1], p[0] === p[1])),
+    path, more);
   idle(m);
 }
 
 function viewStep(u, s) {
-  var back = '#u/' + enc(u.id), fn = { intro: stepIntro, palavras: stepList, verbos: stepVerbs, expressoes: stepList, regras: stepRules, frases: stepPhrases, leitura: stepRead, bate: stepTalk, dialogo: stepDialog, revisao: stepReview }[s];
+  var back = '#u/' + enc(u.id), fn = { cartas: stepCards, pratica: stepPratica, intro: stepIntro, palavras: stepList, verbos: stepVerbs, expressoes: stepList, regras: stepRules, frases: stepPhrases, leitura: stepRead, bate: stepTalk, dialogo: stepDialog, revisao: stepReview }[s];
   if (!fn) return go(back);
   fn(u, s, back);
 }
@@ -1260,6 +1284,7 @@ function route() {
   var p = (location.hash || '#').slice(1).split('/');
   if (p[0] === 'u') { var u = UNITS[decodeURIComponent(p[1] || '')]; if (u) return p[2] ? viewStep(u, p[2]) : viewUnit(u); }
   if (p[0] === 'p') return viewPerfil();
+  if (p[0] === 'c') return viewQuick();
   if (p[0] === 'f') return viewFalar();
   viewHome();
 }
@@ -1313,5 +1338,5 @@ if (window.__CIFRADO && !window.__DADOS) {
   var guardada = null; try { guardada = localStorage.getItem('estudo_k'); } catch (e) {}
   if (guardada) abrir(guardada).catch(function () { trava(); }); else trava();
 } else start();
-if (/[?&]dbg/.test(location.search)) window.__dbg = { chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
 })();

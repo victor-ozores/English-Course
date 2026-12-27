@@ -643,3 +643,188 @@ function play2(qs, o, sv) {
   }
   draw();
 }
+
+/* ===== CARTAS: carrossel de figurinhas (28/12/2026) =====
+   Cada carta mostra a figura e o português; a pessoa diz a palavra em inglês (microfone é opcional) ou toca em "Ver resposta",
+   depois marca "Já sei" ou "Rever depois" (ou arrasta a carta). Caixinhas 0-3 em S.cards[unidade][palavra] (estilo Leitner). */
+var EMOX = {
+  eat: '🍴', drink: '🥤', speak: '🗣️', write: '✍️', read: '📖', work: '💼', study: '📚', learn: '🧠', teach: '🧑‍🏫', go: '🚶', live: '🏠', cook: '🍳', buy: '🛍️', watch: '📺', wash: '🧼', travel: '🧳', take: '🤲', 'wake up': '⏰', sell: '🏷️', play: '🎮',
+  walk: '🚶', run: '🏃', swim: '🏊', sing: '🎤', dance: '💃', drive: '🚗', listen: '👂', look: '👀', talk: '💬', ask: '🙋', pay: '💳', call: '📞', enter: '🚪', open: '🔓', close: '🔒', clean: '🧼', stay: '🛋️', come: '👋', love: '❤️', hate: '😠',
+  pray: '🙏', laugh: '😂', smoke: '🚬', vote: '🗳️', fly: '🕊️', break: '💔', wear: '👔', forget: '🤔', bite: '🦷', hide: '🙈', give: '🎁', send: '📤', meet: '🤝', hear: '👂', hold: '✊', sit: '🪑', 'sit down': '🪑', see: '👁️', find: '🔎', use: '🔧',
+  think: '💭', fight: '🥊', catch: '🧤', keep: '🗃️', feel: '😌', leave: '👋', bring: '📦', put: '📥', hit: '👊', hurt: '🤕', explain: '🗣️', share: '🤝', touch: '☝️', invite: '💌', marry: '💍', adopt: '🐾', bark: '🐕', save: '💰', choose: '👉',
+  graduate: '🎓', recommend: '👍', observe: '🔭', scare: '😱', admire: '🤩', rescue: '🚒', invent: '💡', compare: '⚖️', discuss: '🗨️', punch: '👊', dig: '⛏️', grow: '🌱', freeze: '🧊', tear: '📄', sink: '⚓', bend: '🙇', bet: '🎲', beat: '🥁',
+  stop: '🛑', arrive: '🛬', rest: '😌', visit: '🗺️', exercise: '🏋️', 'work out': '🏋️', 'log in': '🔑', access: '🔑', download: '⬇️', jump: '🤸', 'jump rope': '🪢', type: '⌨️', answer: '💬', say: '💬', tell: '🗣️', turn: '↪️', joke: '😄', tease: '😜', mock: '😜',
+  class: '🏫', course: '🎓', college: '🎓', university: '🎓', principal: '🏫', question: '❓', homework: '📝', downtown: '🏙️', account: '🏦', 'snack bar': '🍔', breakfast: '🥞', desktop: '🖥️', profile: '👤', website: '🌐', device: '📱', gadget: '📱',
+  wireless: '📶', browser: '🌐', spam: '🚫', username: '👤', 'wi-fi': '📶', connection: '🔌', 'social media': '📱', clothes: '👕', vacation: '🏖️', math: '➗', reservation: '📅', tourist: '🧳', 'tour guide': '🗺️', 'amusement park': '🎢', boss: '👔',
+  weather: '⛅', instrument: '🎸', housework: '🧹', dishes: '🍽️', shelf: '📚', cupboard: '🗄️', 'medicine cabinet': '💊', 'to-do list': '📝', series: '📺', ranch: '🐎', song: '🎵', 'rock n\' roll': '🎸', pop: '🎤', hobby: '🎨', parents: '👨‍👩‍👦',
+  grandparents: '👵', siblings: '👫', grandson: '👦', granddaughter: '👧', grandchildren: '🧒', cousin: '🧑', relatives: '👪', trail: '🥾', sports: '🏅', judo: '🥋', karate: '🥋', kickboxing: '🥊', 'mixed martial arts': '🥋', week: '📆', 'personal trainer': '🏋️',
+  month: '🗓️', language: '🗣️', right: '➡️', left: '⬅️', behind: '🔙', ahead: '⬆️', 'in front of': '⏫', block: '🏘️', crush: '😍', girlfriend: '💑', boyfriend: '💑', ceremony: '🎊', fiancé: '💍', 'fiancée': '💍', priest: '⛪', pastor: '⛪', classroom: '🏫',
+  'best man': '🤵', 'maid of honor': '👰', 'wedding reception': '🥂', state: '🗺️', country: '🌎', continent: '🌍', abroad: '✈️', overseas: '🌊', calorie: '🔥', fat: '🥓', healthy: '🥗', spicy: '🌶️', 'sesame seed': '🌱', fast: '⚡', 'drive-thru': '🍔',
+  'junk food': '🍟', horror: '👻', novel: '📖', test: '📝', actress: '🎭', actor: '🎭', 'soap opera': '📺', movie: '🎬', 'tv host': '🎙️', boyband: '🎤', girlband: '🎤', 'tv show': '📺', sitcom: '📺', comedy: '😂', drama: '🎭', secret: '🤫', tickets: '🎟️',
+  rule: '📏', late: '⏰', early: '🌅', company: '🏢', trip: '🧳', job: '💼', line: '🧍', diet: '🥗', stamina: '💪', energy: '⚡', fit: '💪', 'warm up': '🤸', stretching: '🧘', nutritionist: '🥗', pushups: '💪', strength: '💪', slim: '🧍', health: '❤️',
+  manager: '👔', owner: '🔑', businessman: '👔', businesswoman: '👩‍💼', atm: '🏧', teller: '🏦', 't-shirt': '👕', 'medical check-up': '🩺', overtime: '⏰', wild: '🦁', adoption: '🐾', male: '♂️', female: '♀️', breed: '🐕', animals: '🐾', 'early bird': '🐦',
+  prank: '🤪', fun: '🎉', funny: '😂', show: '🎤', comedian: '🎤', sarcastic: '😏', 'black humor': '🖤', 'exchange program': '🎒', 'culture shock': '😵', rude: '😠', nice: '😊', weird: '🤪', pride: '🌈', religion: '🕊️', handshake: '🤝', hug: '🤗', kiss: '😘',
+  greeting: '👋', leader: '🧑‍💼', walkman: '🎧', discman: '💿', 'skipping rope': '🪢', 'cassette tape': '📼', 'video rental store': '📼', typewriter: '⌨️', ebook: '📱', 'vinyl record': '💿', mixtape: '📼', 'miniature car': '🚗', 'inline skates': '🛼', kid: '🧒',
+  playground: '🛝', collection: '🗃️', marbles: '🔮', hopscotch: '🔢', dodgeball: '🏐', top: '🪀', 'teddy bear': '🧸', childhood: '👶', pool: '🏊', seesaw: '⚖️', 'jungle gym': '🧗', slide: '🛝', swing: '🎠', rabbi: '✡️', holy: '🙏', catholic: '⛪',
+  evangelical: '📖', muslim: '🕌', jew: '✡️', jewish: '✡️', atheist: '🚫', heaven: '☁️', hell: '🔥', service: '⛪', color: '🎨', fan: '📣', player: '🎮', countryside: '🌄', tall: '📏', short: '📏', slow: '🐢', cheap: '💸', expensive: '💎', famous: '🌟',
+  'e-sport': '🎮', sport: '🏅', championship: '🏆', best: '🥇', worst: '👎', controversial: '⚡', humor: '😄', career: '💼', role: '🎭', audience: '👏', fantasy: '🧙', fiction: '📚', universe: '🌌', argument: '🗨️', discussion: '🗨️', example: '📌',
+  young: '🧒', age: '🎂', problem: '⚠️', complaint: '😤', tasty: '😋', price: '🏷️', population: '👥', overweight: '⚖️', plot: '📜', slave: '⛓️', freedom: '🕊️', filmmaker: '🎬', violence: '💥', soundtrack: '🎼', award: '🏆', celebration: '🎉', camping: '⛺',
+  'day off': '🛋️', 'extended holiday': '🗓️', electric: '🔌', transportation: '🚆', technology: '💻', future: '🔮', 'artificial intelligence': '🤖', sugar: '🍬', robotics: '🤖', engineering: '⚙️', robot: '🤖', military: '🪖', amazing: '🤩', scary: '😱',
+  dangerous: '⚠️', stressed: '😫', order: '📋', dream: '💭', 'high school': '🏫', kindergarten: '🧸', wage: '💰', tip: '💡', system: '⚙️', relationship: '💞', romance: '🌹', courage: '🦁', single: '🧍', "valentine's day": '💝', seat: '💺', cinema: '🎦',
+  romantic: '🌹', action: '💥', adventure: '🧭', story: '📖', writer: '✍️', lonely: '😔', screenplay: '📝', sushi: '🍣', memory: '🧠', generation: '👨‍👩‍👧', plan: '🗓️', friendly: '😊', affection: '🤗', rowdy: '🤪', noisy: '🔊', mutt: '🐕', turtle: '🐢',
+  rabbit: '🐰', snake: '🐍', 'guinea pig': '🐹', politics: '🏛️', president: '🏛️', governor: '🏛️', mayor: '🏛️', senator: '🏛️', thief: '🦹', 'political party': '🚩', 'blank vote': '🗳️', government: '🏛️', campaign: '📣', industry: '🏭', society: '👥',
+  alcoholic: '🍺', beverage: '🥤', beer: '🍺', vodka: '🍸', whiskey: '🥃', cigarette: '🚬', cigar: '🚬', fear: '😨', butterfly: '🦋', ox: '🐂', goat: '🐐', pig: '🐖', hippo: '🦛', crocodile: '🐊', mosquito: '🦟', frog: '🐸', cockroach: '🪳', lizard: '🦎',
+  disease: '🤒', phobia: '😨', ugly: '🤢', history: '🏛️', science: '🔬', geography: '🗺️', arts: '🎨', philosophy: '🤔', physics: '⚛️', 'information technology': '💻', pressure: '😰', 'report card': '📄', underage: '🔞', forbidden: '🚫', mechanics: '🔧',
+  'steering wheel': '🛞', accelerator: '🦶', brake: '🛑', clutch: '🦶', trunk: '🧳', 'spare tire': '🛞', fuel: '⛽', gasoline: '⛽', ethanol: '⛽', 'driving school': '🚗', "driver's license": '🪪', option: '🔀', product: '📦', quality: '⭐',
+  'online shopping': '🛒', 'in person': '🧍', peace: '☮️', couple: '💑', 'in-laws': '👪', spider: '🕷️', moth: '🦋', beard: '🧔', arachnophobia: '🕷️', coulrophobia: '🤡', stunning: '🤩', earth: '🌍', sky: '🌌', astronaut: '🧑‍🚀', space: '🚀', planet: '🪐',
+  galaxy: '🌌', spaceship: '🚀', infinite: '♾️', 'sci-fi': '👽', 'thanksgiving day': '🦃', 'new year': '🎆', carnival: '🎭', anxious: '😬', season: '🍂', easter: '🐰', afraid: '😨', proud: '😌', worried: '😟', married: '💍', ready: '✅', interested: '🧐',
+  different: '🔀', hello: '👋', hi: '👋', thanks: '🙏', 'thank you': '🙏', please: '🙏', yes: '✅', no: '❌', 'good morning': '🌅', 'good afternoon': '🌤️', 'good evening': '🌆', 'good night': '🌙', 'in the morning': '🌅', 'in the afternoon': '🌤️',
+  'in the evening': '🌆', 'at night': '🌙', noon: '🕛', midnight: '🌃', today: '📆', tomorrow: '➡️', yesterday: '⬅️', monday: '📅', tuesday: '📅', wednesday: '📅', thursday: '📅', friday: '🎉', saturday: '🎉', sunday: '🛋️', weekend: '🎉',
+  january: '🗓️', february: '🗓️', march: '🗓️', april: '🗓️', may: '🗓️', june: '🗓️', july: '🗓️', august: '🗓️', september: '🗓️', october: '🗓️', november: '🗓️', december: '🎄', one: '1️⃣', two: '2️⃣', three: '3️⃣', four: '4️⃣', five: '5️⃣', six: '6️⃣',
+  seven: '7️⃣', eight: '8️⃣', nine: '9️⃣', ten: '🔟', english: '🇬🇧', german: '🇩🇪', french: '🇫🇷', spanish: '🇪🇸', chinese: '🇨🇳', portuguese: '🇧🇷', japanese: '🇯🇵', brazil: '🇧🇷', usa: '🇺🇸', 'united states': '🇺🇸', 'new zealand': '🇳🇿', china: '🇨🇳',
+  germany: '🇩🇪', spain: '🇪🇸', france: '🇫🇷', canada: '🇨🇦', england: '🇬🇧', american: '🇺🇸', brazilian: '🇧🇷', british: '🇬🇧', italian: '🇮🇹', african: '🌍', magazine: '📰', children: '🧒', men: '👨', women: '👩', person: '🧍', people: '👥',
+  'take a shower': '🚿', 'take a bus': '🚌', 'take a photo': '📷', 'take a break': '☕', 'take medicine': '💊', 'make coffee': '☕', 'make dinner': '🍲', 'make a call': '📞', 'make money': '💵', 'do homework': '📝', 'do the dishes': '🍽️', 'do exercise': '🏋️',
+  'get a job': '💼', 'go swimming': '🏊', 'go shopping': '🛍️', 'go to bed': '🛏️', 'go on vacation': '🏖️', 'have breakfast': '🥞', 'have lunch': '🍛', 'have dinner': '🍲', 'have fun': '🎉', 'have a party': '🎉', 'get tired': '😴', 'get home': '🏠',
+  'make friends': '🤝', 'make a mistake': '❌', 'make a decision': '🤔', 'get an email': '📧', 'do a favor': '🤝', 'have a question': '❓', 'to date': '💑', 'to marry': '💍', 'valentine': '💝'
+};
+function cardEmo(en) {
+  var k = String(en || '').toLowerCase().replace(/^(a|an|the) /, '').trim(), k2 = k.replace(/^to /, '');
+  var e = emoKey(en); if (e) return EMO[e];
+  return EMOX[k] || EMOX[k2] || '';
+}
+function deckOf(u) {
+  var vb = {}; sec(u, 'verbos').forEach(function (v) { vb[v[0]] = v[2] && v[2] !== v[0].replace(/^to /, '') ? v[2] : ''; });
+  return unitWords(u).map(function (p) { return { en: p[0], pt: p[1], past: vb[p[0]] || '', u: u.id, verb: /^to /i.test(p[0]) }; });
+}
+function boxOf(uid, en) { return (S.cards && S.cards[uid] && S.cards[uid][en]) || 0; }
+function setBox(uid, en, b) { S.cards = S.cards || {}; (S.cards[uid] = S.cards[uid] || {})[en] = Math.max(0, Math.min(3, b)); save(); }
+function deckKnown(u) { var d = deckOf(u); if (!d.length) return 1; return d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length / d.length; }
+/* a etapa conclui com 60% das cartas sabidas (no máximo 20 palavras): 2 rodadas de 10 bastam */
+function cardsEnough(u) { var d = deckOf(u), n = d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length; return n >= Math.min(Math.ceil(d.length * 0.6), 20); }
+function nextDeck(u, n) {
+  var d = deckOf(u).map(function (c) { return [c, boxOf(u.id, c.en) + Math.random() * 0.9]; });
+  d.sort(function (a, b) { return a[1] - b[1]; });
+  return shuffle(d.slice(0, n || 10).map(function (x) { return x[0]; }));
+}
+function quickDeck(n) {
+  var out = [];
+  book().units.forEach(function (u) { var m = S.cards && S.cards[u.id]; if (!m) return; deckOf(u).forEach(function (c) { var b = m[c.en] || 0; if (b >= 1 && b <= 2) out.push([c, b + Math.random()]); }); });
+  out.sort(function (a, b) { return a[1] - b[1]; });
+  var list = out.slice(0, n || 10).map(function (x) { return x[0]; });
+  if (list.length < 6) { var nu = nextUnit(); if (nu) nextDeck(nu, (n || 10) - list.length).forEach(function (c) { if (!list.some(function (x) { return x.en === c.en && x.u === c.u; })) list.push(c); }); }
+  return shuffle(list);
+}
+function exampleFor(c) {
+  var u = UNITS[c.u]; if (!u) return null;
+  var w = c.en.toLowerCase().replace(/^to /, '').replace(/[.?!]+$/, '').trim(); if (w.length < 3) return null;
+  var re; try { re = new RegExp('(^|[^a-z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(s|es|ed|ing|d)?([^a-z]|$)', 'i'); } catch (e) { return null; }
+  var best = null; sentPool(u).forEach(function (p) { if (re.test(p[0]) && p[0].toLowerCase() !== c.en.toLowerCase() && words(p[0]).length <= 9 && (!best || p[0].length < best[0].length)) best = p; });
+  return best;
+}
+function runCards(list, o) {
+  var queue = list.slice(), total = list.length, answered = 0, know = 0, again = 0, tally = {}, micOK = !!SRC(), root = h('div', { class: 'cx' });
+  show(o.title, o.back, root);
+  function finish() {
+    var pct = total ? know / total : 1, m = mascot(88, pct >= 0.7 ? 'cheer' : 'happy'), kids = [];
+    if (o.onEnd) o.onEnd({ know: know, total: total, again: again });
+    boom({ particleCount: 60, origin: { y: 0.4 } }); sfx('win');
+    kids.push(h('div', { class: 'card fend' }, h('div', { style: 'display:flex;justify-content:center' }, m),
+      h('h2', null, 'Cartas concluídas!'), h('p', { class: 'mut' }, 'Você viu ' + total + ' cartas e já sabe ' + know + '. As que você marcou "Rever depois" voltam nas próximas vezes.')));
+    var act = h('div', { class: 'actions' }); (o.after ? o.after() : []).forEach(function (b) { act.append(b); });
+    kids.push(act); root.replaceChildren.apply(root, kids); hop(m);
+  }
+  function render(dirIn) {
+    if (!queue.length) return finish();
+    var c = queue[0], revealed = false, tries = 0, busy = false, live = false, rec = null, key = c.u + '|' + c.en;
+    var img = cardEmo(c.en), kind = c.verb ? 'verbo' : /\s/.test(c.en) && words(c.en).length > 1 ? 'expressão' : 'palavra';
+    var imgEl = h('div', { class: 'fimg' + (img ? '' : ' noimg') }, img ? h('span', { 'aria-hidden': 'true' }, img) : mascot(86, 'think'));
+    var enEl = h('div', { class: 'fen' }), msg = h('div', { class: 'fmsg' }), ctl = h('div', { class: 'fctl' });
+    var cardEl = h('div', { class: 'fcard' + (dirIn && !reduced() ? ' in' + dirIn : '') }, imgEl, h('div', { class: 'fkind' }, kind), h('div', { class: 'fpt' }, c.pt), enEl);
+    function hidden() { return c.en.replace(/[A-Za-z0-9']/g, '_').split(' ').join('  ').replace(/_/g, '_ ').trim(); }
+    enEl.replaceChildren(h('div', { class: 'hid' }, hidden()));
+    var top = h('div', { class: 'cxtop' }, bar(answered, total), h('b', null, Math.min(answered + 1, total) + ' de ' + total));
+    var stage = h('div', { class: 'fstage' }, cardEl);
+    function leave(sei) {
+      if (busy) return; busy = true; quiet();
+      var b = boxOf(c.u, c.en);
+      if (sei) { setBox(c.u, c.en, Math.min(3, b + 1)); gain(3, true); sfx('ok'); if (!tally[key + 'k']) { tally[key + 'k'] = 1; know++; } } else { setBox(c.u, c.en, b >= 1 ? 1 : 0); gain(1, false); again++; }
+      queue.shift();
+      if (!tally[key]) { tally[key] = 1; answered++; }
+      if (!sei && (tally[key + 'r'] = (tally[key + 'r'] || 0) + 1) <= 1) queue.push(c);
+      if (reduced()) return render(); cardEl.classList.remove('inl', 'inr'); cardEl.classList.add(sei ? 'outr' : 'outl'); setTimeout(function () { render(sei ? 'r' : 'l'); }, 230);
+    }
+    function reveal(good) {
+      if (revealed) return; revealed = true; if (rec) { try { rec.stop(); } catch (e) {} }
+      var ens = [h('div', { class: 'ens' }, c.en, h('button', { type: 'button', class: 'fsp', 'aria-label': 'Ouvir', onclick: function () { speak(c.en); } }, ico('spk', 22)))];
+      if (c.past) ens.push(h('div', { class: 'past' }, 'passado: ', h('b', null, c.past)));
+      var ex = exampleFor(c); if (ex) ens.push(h('div', { class: 'fex' }, sentEl(ex[0]), h('span', { class: 'fexp' }, ex[1])));
+      enEl.replaceChildren.apply(enEl, ens); cardEl.classList.add(good ? 'good' : 'shown'); speak(c.en);
+      if (good) { ctl.replaceChildren(); return; }
+      ctl.replaceChildren(btn('Rever depois', function () { leave(false); }, '', 'redo'), btn('Já sei', function () { leave(true); }, 'primary', 'check'));
+      msg.replaceChildren(h('div', { class: 'small fhint' }, 'Dica: arraste a carta para a direita (já sei) ou para a esquerda (rever).'));
+    }
+    function mic() {
+      if (live) { if (rec) rec.stop(); return; }
+      live = true; msg.replaceChildren(); micB.replaceChildren(ico('stop', 22), 'Preparando...');
+      rec = listen(null, function (alts, err) {
+        live = false; micB.replaceChildren(ico('mic', 22), 'Falar');
+        if (revealed || busy) return;
+        if (!alts) { msg.replaceChildren(h('div', { class: 'msg warn' }, err === 'not-allowed' || err === 'service-not-allowed' ? 'O navegador bloqueou o microfone. Sem problema: diga em voz alta e toque em "Ver resposta".' : 'Não ouvi nada. Tente de novo ou toque em "Ver resposta".')); return; }
+        tries++;
+        var alt = []; try { alt = accepted([c.en, c.pt]); } catch (e) {}
+        var r = bestCheck({ en: c.en, alts: alt }, alts, fopt({ lax: c.verb ? ['to'] : [] }));
+        if (r.ok) { cardEl.classList.add('good'); msg.replaceChildren(h('div', { class: 'msg ok' }, 'Isso! 🎉')); reveal(true); sfx('ok'); setTimeout(function () { leave(true); }, 1100); return; }
+        msg.replaceChildren(h('div', { class: 'msg bad' }, tries >= 2 ? 'O microfone erra bastante. Veja a resposta e marque se você falou certo.' : 'Não reconheci. Fale devagar e perto do celular, ou toque em "Ver resposta".'));
+      }, [c.en], function () { if (live) micB.replaceChildren(ico('stop', 22), 'Pode falar!'); });
+    }
+    var micB = micOK ? h('button', { type: 'button', class: 'primary', onclick: mic }, ico('mic', 22), 'Falar') : null;
+    ctl.append(micB, btn('Ver resposta', function () { reveal(false); }, micOK ? '' : 'primary', 'eye'));
+    if (!micOK) msg.append(h('div', { class: 'small fhint' }, 'Diga a palavra em voz alta e toque em "Ver resposta" para conferir.'));
+    /* arrastar a carta (depois de ver a resposta) */
+    var sx = 0, dx = 0, drag = false, pid = null;
+    cardEl.addEventListener('pointerdown', function (e) { if (e.button || !revealed || busy) return; drag = true; sx = e.clientX; dx = 0; pid = e.pointerId; try { cardEl.setPointerCapture(pid); } catch (x) {} cardEl.style.transition = 'none'; });
+    cardEl.addEventListener('pointermove', function (e) { if (!drag || e.pointerId !== pid) return; dx = e.clientX - sx; cardEl.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 20 + 'deg)'; cardEl.classList.toggle('lr', dx > 50); cardEl.classList.toggle('ll', dx < -50); });
+    function endDrag(e) { if (!drag || e.pointerId !== pid) return; drag = false; cardEl.style.transition = ''; cardEl.classList.remove('lr', 'll'); if (Math.abs(dx) > 90) { cardEl.style.transform = ''; leave(dx > 0); } else cardEl.style.transform = ''; }
+    cardEl.addEventListener('pointerup', endDrag); cardEl.addEventListener('pointercancel', endDrag);
+    root.replaceChildren(top, stage, ctl, msg);
+    if (!dirIn) hop(imgEl);
+  }
+  render();
+}
+function stepCards(u, s, back) {
+  var d = deckOf(u);
+  function go1() {
+    var list = nextDeck(u, 10), had = 1;
+    runCards(list, { title: INFO.cartas[0], back: back, onEnd: function () { if (cardsEnough(u) && !done(u, s)) mark(u, s); },
+      after: function () {
+        var out = [], rest = d.filter(function (c) { return boxOf(u.id, c.en) < 1; }).length;
+        if (rest > 0) out.push(btn('Mais cartas', go1, 'primary'));
+        else out.push(btn('Rever de novo', go1));
+        var n = nextStep(u); if (done(u, s) && n) out.push(btn('Seguir: ' + INFO[n][0], function () { go(stepHash(u, n)); }, rest > 0 ? '' : 'primary', 'chevR'));
+        out.push(btn('Voltar à unidade', function () { go(back); })); return out;
+      } });
+  }
+  var known = d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length;
+  var intro = card(h('div', { style: 'display:flex;justify-content:center' }, mascot(84, 'happy')), h('h2', { style: 'text-align:center' }, d.length + ' palavras em cartas'),
+    h('p', { class: 'mut', style: 'text-align:center' }, 'Veja a figura, diga a palavra em inglês (o microfone é opcional) e marque se já sabe. São 10 cartas por vez: com 2 rodadas a etapa fecha.'),
+    h('div', { class: 'barlab' }, h('span', null, known + ' sabidas. Meta: ' + Math.min(Math.ceil(d.length * 0.6), 20))), bar(known, Math.min(Math.ceil(d.length * 0.6), 20), cardsEnough(u)));
+  show(INFO.cartas[0], back, intro, h('button', { type: 'button', class: 'primary wide', onclick: go1 }, ico('cards', 20), known ? 'Continuar as cartas' : 'Começar as cartas'));
+}
+function stepPratica(u, s, back) {
+  var qz = [], fx = [], wd = unitWords(u).length >= 4;
+  u.lessons.forEach(function (l) {
+    l.quiz.forEach(function (q) { qz.push({ t: 'quiz', prompt: q.q, answer: q.a, options: shuffle(q.opts) }); });
+    l.erros.forEach(function (e) { fx.push({ t: 'fix', wrong: e.wrong, right: e.right, pt: e.pt, why: e.why, en: e.right }); });
+  });
+  var qs = pick(qz, wd ? 1 : 3).concat(pick(fx, wd ? 1 : 3)), sp = sentPool(u), ap = allPool(u);
+  if (wd) qs = qs.concat(buildRound(ap, ['wchoose', 'wchoose', 'wpairs', 'wchoose'], u));
+  qs = qs.concat(buildRound(sp.length ? sp : ap, ['tiles', 'gap', 'listen', 'tiles', 'gap'], u));
+  var dq = mkDlg(u); if (dq) qs.push(dq);
+  qs = shuffle(qs).slice(0, 10);
+  play(qs, { rid: u.id + ':pratica', title: INFO.pratica[0], back: back, again: function () { stepPratica(u, s, back); }, thr: 0.7, fim: function (ok) { if (ok) mark(u, s); } });
+}
+function viewQuick() {
+  var list = quickDeck(10);
+  if (!list.length) { go('#'); return; }
+  runCards(list, { title: 'Cartas rápidas', back: '#', after: function () { return [btn('Mais 10 cartas', function () { viewQuick(); }, 'primary'), btn('Voltar ao início', function () { go('#'); })]; } });
+}
