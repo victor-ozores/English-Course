@@ -628,6 +628,7 @@ function play2(qs, o, sv) {
     stopKeys();
     var pct = R.first / R.total, ok = !o.livre && pct >= o.thr, good = ok || o.livre;
     if (o.fim) o.fim(ok);
+    var nx = ok && CURSTEP && o.back === '#u/' + enc(CURSTEP.u.id) ? nextStep(CURSTEP.u) : null;
     if (o.rid && S.round && S.round.rid === o.rid) { S.round = null; save(); }
     var m = mascot(130, good ? 'cheer' : 'think'), xpEl = h('b', null, '+0'), sk = streakNow();
     var stats = h('div', { class: 'stats' }, h('div', { class: 'stat s1' }, h('small', null, 'Pontos'), xpEl),
@@ -637,7 +638,8 @@ function play2(qs, o, sv) {
       h('p', { class: 'mut' }, 'Você acertou ' + R.first + ' de ' + R.total + ' de primeira.'), stats,
       h('div', { class: 'msg ' + (good ? 'ok' : 'info') }, o.livre ? 'O que você errou ficou na lista "O que errei".' : ok ? (o.nota || 'Muito bem! A etapa está marcada como feita.') : 'Para concluir, acerte pelo menos ' + Math.ceil((o.thr || 0.7) * R.total) + ' de primeira. Faça outra rodada.'),
       doneCount() > 0 && (!S.bk || Date.now() - S.bk > 2 * 864e5) ? h('div', { class: 'msg warn' }, h('div', null, 'Faz tempo que você não salva uma cópia do progresso.'), h('div', { class: 'actions' }, btn('Salvar cópia agora', function () { exportar(function () { go(o.back); }); }))) : null,
-      h('div', { class: 'actions' }, btn(ok ? 'Voltar para a unidade' : 'Outra rodada', ok ? function () { go(o.back); } : o.again, 'primary'), btn(ok ? 'Outra rodada' : 'Voltar', ok ? o.again : function () { go(o.back); }))]);
+      h('div', { class: 'actions' }, nx ? btn('Seguir: ' + INFO[nx][0], function () { go(stepHash(CURSTEP.u, nx)); }, 'primary', 'chevR') : null,
+        btn(ok ? 'Voltar para a unidade' : 'Outra rodada', ok ? function () { go(o.back); } : o.again, nx ? '' : 'primary'), btn(ok ? 'Outra rodada' : 'Voltar', ok ? o.again : function () { go(o.back); }))]);
     idle(m); countUp(xpEl, R.xp, function (v) { return '+' + Math.round(v); }, .3);
     if (good) { sfx('win'); buzz([20, 40, 40]); boom({ origin: { y: .3 }, particleCount: 110, spread: 100 }); } else sfx('ok');
   }
@@ -692,27 +694,23 @@ function cardEmo(en) {
   var e = emoKey(en); if (e) return EMO[e];
   return EMOX[k] || EMOX[k2] || '';
 }
-function deckOf(u) {
-  var vb = {}; sec(u, 'verbos').forEach(function (v) { vb[v[0]] = v[2] && v[2] !== v[0].replace(/^to /, '') ? v[2] : ''; });
-  return unitWords(u).map(function (p) { return { en: p[0], pt: p[1], past: vb[p[0]] || '', u: u.id, verb: /^to /i.test(p[0]) }; });
+/* baralho de uma etapa (verbos, palavras ou expressões), na ordem do livro */
+function deckOf(u, k) {
+  var l = (catPlan(u).items[k] || []);
+  return l.map(function (p) { var vb = /^to /i.test(p[0]); return { en: p[0], pt: p[1], past: vb && p[2] && p[2] !== p[0].replace(/^to /, '') ? p[2] : '', u: u.id, verb: vb }; });
 }
 function boxOf(uid, en) { return (S.cards && S.cards[uid] && S.cards[uid][en]) || 0; }
 function setBox(uid, en, b) { S.cards = S.cards || {}; (S.cards[uid] = S.cards[uid] || {})[en] = Math.max(0, Math.min(3, b)); save(); }
-function deckKnown(u) { var d = deckOf(u); if (!d.length) return 1; return d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length / d.length; }
-/* a etapa conclui com 60% das cartas sabidas (no máximo 20 palavras): 2 rodadas de 10 bastam */
-function cardsEnough(u) { var d = deckOf(u), n = d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length; return n >= Math.min(Math.ceil(d.length * 0.6), 20); }
-function nextDeck(u, n) {
-  var d = deckOf(u).map(function (c) { return [c, boxOf(u.id, c.en) + Math.random() * 0.9]; });
-  d.sort(function (a, b) { return a[1] - b[1]; });
-  return shuffle(d.slice(0, n || 10).map(function (x) { return x[0]; }));
-}
-function quickDeck(n) {
-  var out = [];
-  book().units.forEach(function (u) { var m = S.cards && S.cards[u.id]; if (!m) return; deckOf(u).forEach(function (c) { var b = m[c.en] || 0; if (b >= 1 && b <= 2) out.push([c, b + Math.random()]); }); });
-  out.sort(function (a, b) { return a[1] - b[1]; });
-  var list = out.slice(0, n || 10).map(function (x) { return x[0]; });
-  if (list.length < 6) { var nu = nextUnit(); if (nu) nextDeck(nu, (n || 10) - list.length).forEach(function (c) { if (!list.some(function (x) { return x.en === c.en && x.u === c.u; })) list.push(c); }); }
-  return shuffle(list);
+function deckNeed(d) { return Math.min(Math.ceil(d.length * 0.7), 30); }
+/* a etapa conclui quando a pessoa marca "Já sei" em 70% das cartas (no máximo 30) */
+function cardsEnough(u, k) { var d = deckOf(u, k), n = d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length; return n >= deckNeed(d); }
+/* próximas cartas: primeiro as que ainda não sabe, sempre na ordem do livro (lista pequena = tudo de uma vez) */
+function nextDeck(u, k) {
+  var d = deckOf(u, k), n = d.length <= 12 ? d.length : 10;
+  var d2 = d.map(function (c, i) { return [c, boxOf(u.id, c.en), i]; });
+  d2.sort(function (a, b) { return a[1] - b[1] || a[2] - b[2]; });
+  var pick = d2.slice(0, n).sort(function (a, b) { return a[2] - b[2]; });
+  return pick.map(function (x) { return x[0]; });
 }
 function exampleFor(c) {
   var u = UNITS[c.u]; if (!u) return null;
@@ -793,39 +791,20 @@ function runCards(list, o) {
   render();
 }
 function stepCards(u, s, back) {
-  var d = deckOf(u);
   function go1() {
-    var list = nextDeck(u, 10), had = 1;
-    runCards(list, { title: INFO.cartas[0], back: back, onEnd: function () { if (cardsEnough(u) && !done(u, s)) mark(u, s); },
+    var list = nextDeck(u, s);
+    runCards(list, { title: INFO[s][0], back: back, onEnd: function () { if (cardsEnough(u, s) && !done(u, s)) mark(u, s); },
       after: function () {
-        var out = [], rest = d.filter(function (c) { return boxOf(u.id, c.en) < 1; }).length;
-        if (rest > 0) out.push(btn('Mais cartas', go1, 'primary'));
-        else out.push(btn('Rever de novo', go1));
-        var n = nextStep(u); if (done(u, s) && n) out.push(btn('Seguir: ' + INFO[n][0], function () { go(stepHash(u, n)); }, rest > 0 ? '' : 'primary', 'chevR'));
+        var out = [], ok = done(u, s), n = nextStep(u);
+        if (!ok) out.push(btn('Mais cartas', function () { stepCards(u, s, back); }, 'primary'));
+        else if (n) out.push(btn('Seguir: ' + INFO[n][0], function () { go(stepHash(u, n)); }, 'primary', 'chevR'));
+        if (ok) out.push(btn('Rever de novo', go1));
         out.push(btn('Voltar à unidade', function () { go(back); })); return out;
       } });
   }
-  var known = d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length;
-  var intro = card(h('div', { style: 'display:flex;justify-content:center' }, mascot(84, 'happy')), h('h2', { style: 'text-align:center' }, d.length + ' palavras em cartas'),
-    h('p', { class: 'mut', style: 'text-align:center' }, 'Veja a figura, diga a palavra em inglês (o microfone é opcional) e marque se já sabe. São 10 cartas por vez: com 2 rodadas a etapa fecha.'),
-    h('div', { class: 'barlab' }, h('span', null, known + ' sabidas. Meta: ' + Math.min(Math.ceil(d.length * 0.6), 20))), bar(known, Math.min(Math.ceil(d.length * 0.6), 20), cardsEnough(u)));
-  show(INFO.cartas[0], back, intro, h('button', { type: 'button', class: 'primary wide', onclick: go1 }, ico('cards', 20), known ? 'Continuar as cartas' : 'Começar as cartas'));
-}
-function stepPratica(u, s, back) {
-  var qz = [], fx = [], wd = unitWords(u).length >= 4;
-  u.lessons.forEach(function (l) {
-    l.quiz.forEach(function (q) { qz.push({ t: 'quiz', prompt: q.q, answer: q.a, options: shuffle(q.opts) }); });
-    l.erros.forEach(function (e) { fx.push({ t: 'fix', wrong: e.wrong, right: e.right, pt: e.pt, why: e.why, en: e.right }); });
-  });
-  var qs = pick(qz, wd ? 1 : 3).concat(pick(fx, wd ? 1 : 3)), sp = sentPool(u), ap = allPool(u);
-  if (wd) qs = qs.concat(buildRound(ap, ['wchoose', 'wchoose', 'wpairs', 'wchoose'], u));
-  qs = qs.concat(buildRound(sp.length ? sp : ap, ['tiles', 'gap', 'listen', 'tiles', 'gap'], u));
-  var dq = mkDlg(u); if (dq) qs.push(dq);
-  qs = shuffle(qs).slice(0, 10);
-  play(qs, { rid: u.id + ':pratica', title: INFO.pratica[0], back: back, again: function () { stepPratica(u, s, back); }, thr: 0.7, fim: function (ok) { if (ok) mark(u, s); } });
-}
-function viewQuick() {
-  var list = quickDeck(10);
-  if (!list.length) { go('#'); return; }
-  runCards(list, { title: 'Cartas rápidas', back: '#', after: function () { return [btn('Mais 10 cartas', function () { viewQuick(); }, 'primary'), btn('Voltar ao início', function () { go('#'); })]; } });
+  var d = deckOf(u, s), need = deckNeed(d), known = d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length, fin = done(u, s);
+  var intro = card(h('div', { style: 'display:flex;justify-content:center' }, mascot(84, 'happy')), h('h2', { style: 'text-align:center' }, d.length + (s === 'verbos' ? ' verbos' : s === 'expressoes' ? ' expressões' : ' palavras')),
+    h('p', { class: 'mut', style: 'text-align:center' }, 'Veja a figura, diga em voz alta (o microfone é opcional) e marque se já sabe. ' + (d.length <= 12 ? 'São poucas: vêm todas de uma vez.' : 'Vêm 10 de cada vez, na ordem do livro.')),
+    h('div', { class: 'barlab' }, h('span', null, known + ' sabidas. Para concluir: ' + need)), bar(Math.min(known, need), need, fin));
+  show(INFO[s][0], back, noteBox(u, s), intro, h('button', { type: 'button', class: 'primary wide', onclick: go1 }, ico('cards', 20), fin ? 'Rever as cartas' : known ? 'Continuar as cartas' : 'Começar as cartas'));
 }
