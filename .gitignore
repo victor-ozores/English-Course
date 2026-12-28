@@ -11,3 +11,7 @@ __pycache__/
 prototipo/ref-duolingo/
 dados/CORRECOES-livro2.md
 fonte-livro2/
+
+ferramentas/.cache-arasaac/
+ferramentas/imagens-revisao.tsv
+ferramentas/cenarios-candidatos.json

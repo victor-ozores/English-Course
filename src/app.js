@@ -248,7 +248,7 @@ function loadBooks() {
   Object.keys(D).forEach(function (id) {
     var b = { id: id, nome: D[id].nome, units: [] };
     Object.keys(D[id].files).sort().forEach(function (f) {
-      if (f.charAt(0) === '_') { if (f === '_alternativas') parseAlt(D[id].files[f]); else if (f === '_contextos') parseCtx(D[id].files[f]); else if (f === '_dicas') parseDicas(D[id].files[f]); return; }
+      if (f.charAt(0) === '_') { if (f === '_alternativas') parseAlt(D[id].files[f]); else if (f === '_contextos') parseCtx(D[id].files[f]); else if (f === '_dicas') parseDicas(D[id].files[f]); else if (f === '_imagens') parseImg(D[id].files[f]); else if (f === '_cenarios') parseCen(id, D[id].files[f]); return; }
       var u = parseUnit(id, f, D[id].files[f]); b.units.push(u); UNITS[u.id] = u;
     });
     BOOKS.push(b);
@@ -320,6 +320,33 @@ function hintSegs(text) {
 }
 
 /* ===== respostas equivalentes (boa noite = good evening OU good night) ===== */
+/* desenhos (pictogramas ARASAAC): "inglês | número"; linha com "= " na frente é correção feita à mão */
+var IMGP = {}, IMGBASE = '{{IMGBASE}}';
+function parseImg(text) {
+  String(text || '').split('\n').forEach(function (l) {
+    l = l.replace(/^=\s*/, '').trim(); var i = l.lastIndexOf(' | '); if (i < 1) return;
+    var k = l.slice(0, i).toLowerCase().trim(), n = parseInt(l.slice(i + 3), 10); if (isNaN(n)) return; if (k && n > 0) IMGP[k] = n; else if (k && n === 0) delete IMGP[k];
+  });
+}
+/* fotos de cenário (uma por módulo): "módulo | arquivo | título | autor | licença | link" */
+var SCEN = {}, CENBASE = '{{IMGBASE}}'.replace(/p\/$/, 'c/');
+function parseCen(book, text) {
+  String(text || '').split('\n').forEach(function (l) {
+    var c = l.split(' | '); if (c.length < 6) return;
+    SCEN[book + ':' + c[0].trim()] = { src: CENBASE + c[1].trim(), titulo: c[2], autor: c[3], lic: c[4], url: c.slice(5).join(' | ').trim() };
+  });
+}
+function sceneImg(u) {
+  var c = SCEN[u.id]; if (!c) return null;
+  var im = h('img', { class: 'uscene', src: c.src, alt: '', loading: 'lazy', draggable: 'false' });
+  im.onerror = function () { im.remove(); };
+  return im;
+}
+function picOf(en) {
+  var t = String(en || '').toLowerCase().trim(); if (IMGP[t]) return IMGBASE + IMGP[t] + '.webp';
+  var k = t.replace(/^(a|an|the) /, ''); if (IMGP[k]) return IMGBASE + IMGP[k] + '.webp';
+  return '';
+}
 function parseCtx(text) {
   text.split('\n').forEach(function (raw) {
     var l = raw.trim(); if (!l || l.charAt(0) === '#') return;
@@ -828,7 +855,7 @@ function viewUnit(u) {
   });
   var resumo = u.objetivo ? h('p', { class: 'small', style: 'margin:12px 0 0' }, rich(u.objetivo)) : null;
   show(uLabel(u), '#',
-    h('div', { class: 'card' }, h('div', { class: 'uhead' }, m, h('div', { style: 'min-width:0' }, h('span', { class: 'tag' + (u.tipo === 'gramatica' ? ' g' : '') }, uLabel(u)), h('h2', { style: 'margin:8px 0 0' }, u.titulo))),
+    h('div', { class: 'card' }, sceneImg(u), h('div', { class: 'uhead' }, m, h('div', { style: 'min-width:0' }, h('span', { class: 'tag' + (u.tipo === 'gramatica' ? ' g' : '') }, uLabel(u)), h('h2', { style: 'margin:8px 0 0' }, u.titulo))),
       resumo, h('p', { class: 'small', style: 'margin:10px 0 0' }, p[0] === p[1] ? 'Unidade concluída! Siga para a próxima.' : p[0] + ' de ' + p[1] + ' etapas, na ordem do livro.'), bar(p[0], p[1], p[0] === p[1])),
     path, u.dica ? teacher(u.dica) : null);
   idle(m);
@@ -983,7 +1010,7 @@ function stepRead(u, s, back) {
 /* conversa */
 function stepDialog(u, s, back) {
   var lines = sec(u, 'dialogo'), me = function (w) { return /^(voc[eê]|you)$/i.test(w); };
-  var wrap = h('div', { class: 'dlg' }), c = card(h('h3', null, 'A cena'), h('p', null, rich(u.cena || '')));
+  var wrap = h('div', { class: 'dlg' }), c = card(sceneImg(u), h('h3', null, 'A cena'), h('p', null, rich(u.cena || '')));
   lines.forEach(function (r) {
     var sc = scene(r[1], { spk: true, seed: r[0], side: me(r[0]) ? 'r' : '', shift: me(r[0]) ? 3 : 0 });
     wrap.append(h('div', { class: 'dl' }, h('div', { class: 'who' + (me(r[0]) ? ' r' : '') }, r[0]), sc, h('div', { class: 'ptl' + (me(r[0]) ? ' r' : '') }, r[2])));
@@ -1166,7 +1193,18 @@ function viewPerfil() {
       h('p', { class: 'small', style: 'margin:8px 0 0' }, SRC() ? 'Conferência da fala: automática (precisa de internet e do microfone liberado).' : canRecord() ? 'Conferência da fala: por gravação (você compara com o modelo). No Chrome ela é automática.' : 'Conferência da fala: indisponível neste navegador. Use o Chrome.')),
     card(h('h3', null, 'Calibração do microfone'), h('p', { class: 'small' }, 'O microfone do navegador erra mais a vogal de uma palavra solta (bread vira brad, ham vira him). O app já aceita isso. Quando ele errar outra coisa e você tiver certeza de que falou certo, toque em "O microfone errou, eu falei certo": o app aprende e passa a aceitar.'), h('p', null, calCount() ? calCount() + ' correção(ões) aprendida(s) neste aparelho.' : 'Nenhuma correção aprendida ainda.'), calCount() ? btn('Apagar as correções', function () { if (confirm('Apagar as correções do microfone?')) { S.cal = {}; save(); viewPerfil(); } }) : null),
     card(h('h3', null, 'Reforço'), h('p', null, nd ? nd + ' item(ns) que você errou e ainda não acertou de novo.' : 'Nada para reforçar agora.'), nd ? btn('Treinar o que errei', playHard, 'primary') : null),
+    creditsCard(),
     card(h('h3', null, 'Zerar tudo'), h('p', { class: 'small' }, 'Apaga o progresso deste aparelho. Salve uma cópia antes.'), btn('Apagar progresso', function () { if (confirm('Apagar TODO o progresso deste aparelho? Isso não dá para desfazer.')) { S = fresh(); save(); go('#'); } })));
+}
+
+function creditsCard() {
+  var ph = Object.keys(SCEN).sort().map(function (k) {
+    var c = SCEN[k], u = UNITS[k];
+    return h('li', null, (u ? u.titulo + ': ' : ''), '“' + String(c.titulo).replace(/<[^>]*>/g, '').trim() + '”', ' — ' + c.autor + ' (' + c.lic + ') ', h('a', { href: c.url, target: '_blank', rel: 'noopener noreferrer' }, 'origem'));
+  });
+  return h('details', { class: 'card creditos' }, h('summary', null, 'Créditos das imagens'),
+    h('p', { class: 'small' }, 'Os desenhos das cartas são pictogramas do ARASAAC (arasaac.org), de Sergio Palao, Governo de Aragão, licença CC BY-NC-SA 4.0. Uso pessoal e sem fins comerciais.'),
+    ph.length ? h('p', { class: 'small' }, 'Fotos dos cenários (licenças abertas, do Wikimedia Commons):') : null, ph.length ? h('ul', { class: 'small credl' }, ph) : null);
 }
 
 /* ===== rota ===== */
@@ -1228,5 +1266,5 @@ if (window.__CIFRADO && !window.__DADOS) {
   var guardada = null; try { guardada = localStorage.getItem('estudo_k'); } catch (e) {}
   if (guardada) abrir(guardada).catch(function () { trava(); }); else trava();
 } else start();
-if (/[?&]dbg/.test(location.search)) window.__dbg = { runCards: runCards, deckOf: deckOf, catPlan: catPlan, stepsOf: stepsOf, stepOpen: stepOpen, unitOpen: unitOpen, nextStep: nextStep, cardEmo: cardEmo, unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { imgOpts: imgOpts, IMGP: IMGP, SCEN: SCEN, picOf: picOf, runCards: runCards, deckOf: deckOf, catPlan: catPlan, stepsOf: stepsOf, stepOpen: stepOpen, unitOpen: unitOpen, nextStep: nextStep, cardEmo: cardEmo, unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
 })();

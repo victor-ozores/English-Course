@@ -98,17 +98,28 @@ QV.fix = function (q, c) {
 };
 /* "Qual destas imagens é ...?": 3 cartas com figurinha e a palavra em inglês */
 function imgOpts(q) {
+  var ans = String(q.answer || '').toLowerCase().trim(), pa = picOf(q.answer);
+  if (pa && q.options && q.options.length >= 3) {
+    var seenI = {}, okAll = q.options.every(function (o) { var pp = picOf(o); if (!pp || seenI[pp]) return false; seenI[pp] = 1; return true; });
+    if (okAll) return shuffle([q.answer].concat(q.options.filter(function (o) { return o !== q.answer; }).slice(0, 2)).map(function (o) { return { k: String(o).toLowerCase().trim(), pic: picOf(o), ans: o === q.answer }; }));
+  }
+  if (pa && /^[a-z' ]+$/.test(ans)) {
+    var ws0 = wordSet(), verb = /^to /.test(ans);
+    var pl = Object.keys(IMGP).filter(function (w) { return w !== ans && IMGP[w] !== IMGP[ans] && /^[a-z' ]+$/.test(w) && /^to /.test(w) === verb && w.split(' ').length <= 2 && (ws0.indexOf(w) >= 0 || ws0.indexOf(w.replace(/^to /, '')) >= 0); });
+    var tw = shuffle(pl).slice(0, 2);
+    if (tw.length === 2) return shuffle([{ k: ans, pic: pa, ans: true }].concat(tw.map(function (w) { return { k: w, pic: picOf(w) }; })));
+  }
   var k = emoKey(q.answer); if (!k) return null;
   var ws = wordSet(), pool = Object.keys(EMO).filter(function (w) { return !EMOBAN.test(w) && w !== k && EMO[w] !== EMO[k] && ws.indexOf(w) >= 0; });
   if (pool.length < 2) pool = Object.keys(EMO).filter(function (w) { return !EMOBAN.test(w) && w !== k && EMO[w] !== EMO[k]; });
   var two = shuffle(pool).slice(0, 2); if (two.length < 2) return null;
-  return shuffle([k].concat(two)).map(function (w) { return { k: w, em: EMO[w] }; });
+  return shuffle([k].concat(two)).map(function (w) { return { k: w, em: EMO[w], ans: w === k }; });
 }
 function imgChoice(q, c, im) {
-  var right = emoKey(q.answer), sel = null, bs = [], grid = h('div', { class: 'icards' });
+  var right = im.filter(function (o) { return o.ans; })[0].k, sel = null, bs = [], grid = h('div', { class: 'icards' });
   c.box.append(xq('Qual destas imagens é “' + q.prompt + '”?'));
   im.forEach(function (o, i) {
-    var b = h('button', { type: 'button', class: 'icard', 'data-k': String(i + 1), style: '--i:' + i }, h('span', { class: 'em', 'aria-hidden': 'true' }, o.em), h('span', { class: 'lb' }, h('span', null, o.k), h('span', { class: 'kb' }, String(i + 1))));
+    var b = h('button', { type: 'button', class: 'icard', 'data-k': String(i + 1), style: '--i:' + i }, h('span', { class: 'em', 'aria-hidden': 'true' }, o.pic ? h('img', { src: o.pic, alt: '', draggable: 'false' }) : o.em), h('span', { class: 'lb' }, h('span', null, o.k), h('span', { class: 'kb' }, String(i + 1))));
     b.onclick = function () { if (b.disabled) return; sel = o.k; bs.forEach(function (x) { x.classList.toggle('sel', x === b); }); c.enable(true); speak(o.k); };
     bs.push(b); grid.append(b);
   });
@@ -1252,9 +1263,16 @@ function runCards(list, o) {
     if (!queue.length) return finish();
     var c = queue[0], revealed = false, tries = 0, busy = false, live = false, rec = null, key = c.u + '|' + c.en;
     var img = cardEmo(c.en), kind = c.verb ? 'verbo' : c.cat === 'expressoes' ? 'expressão' : c.cat ? 'palavra' : /\s/.test(c.en) && words(c.en).length > 1 ? 'expressão' : 'palavra';
-    var multi = img && nPict(img) > 1;
-    var imgEl = multi ? h('div', { class: 'fimg duo' }, castFor(c.en, 78, 'happy'), h('span', { class: 'fbub', 'aria-hidden': 'true' }, img))
-      : h('div', { class: 'fimg' + (img ? '' : ' noimg') }, img ? h('span', { 'aria-hidden': 'true' }, img) : mascot(86, 'think'));
+    function emojiEl() {
+      return img && nPict(img) > 1 ? h('div', { class: 'fimg duo' }, castFor(c.en, 78, 'happy'), h('span', { class: 'fbub', 'aria-hidden': 'true' }, img))
+        : h('div', { class: 'fimg' + (img ? '' : ' noimg') }, img ? h('span', { 'aria-hidden': 'true' }, img) : mascot(86, 'think'));
+    }
+    var pic = picOf(c.en), imgEl;
+    if (pic) {
+      var pimg = h('img', { src: pic, alt: '', draggable: 'false' });
+      imgEl = h('div', { class: 'fimg pic' }, pimg);
+      pimg.onerror = function () { var n = emojiEl(); if (imgEl.parentNode) imgEl.replaceWith(n); imgEl = n; };
+    } else imgEl = emojiEl();
     var enEl = h('div', { class: 'fen' }), msg = h('div', { class: 'fmsg' }), ctl = h('div', { class: 'fctl' });
     var cardEl = h('div', { class: 'fcard' + (dirIn && !reduced() ? ' in' + dirIn : '') }, imgEl, h('div', { class: 'fkind' }, kind), h('div', { class: 'fpt' }, c.pt), enEl);
     function hidden() { return c.en.replace(/[A-Za-z0-9']/g, '_').split(' ').join('  ').replace(/_/g, '_ ').trim(); }

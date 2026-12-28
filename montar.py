@@ -76,9 +76,10 @@ def pagina(dados_js, base=''):
            .replace('{{FONTE_NUNITO}}', "'%s'" % dados_uri('font/woff2', 'assets', 'fonts', 'nunito-latin-wght-normal.woff2'))
            .replace('{{PADRAO}}', "'data:image/svg+xml,%s'" % urllib.parse.quote(ler('assets', 'padrao.svg').strip(), safe='')))
     html = ler('src', 'index.html').replace('{{BASE}}', base)
-    return (html.replace('{{CSS}}', css)
+    res = (html.replace('{{CSS}}', css)
                 .replace('{{DADOS}}', dados_js)
                 .replace('{{JS}}', '\n;'.join([ler('vendor', 'motion.js'), ler('vendor', 'confetti.js'), ler('src', 'fala.js'), ler('src', 'app.js').replace('/*EXER*/', ler('src', 'exer.js'))]).replace('</script', '<\\/script')))
+    return res.replace('{{IMGBASE}}', 'docs/img/p/' if base else 'img/p/')
 
 
 def copiar_assets(destino):
