@@ -828,9 +828,16 @@ function viewHome() {
   }
   kids.push(h('div', { class: 'goal' }, ring(Math.min(1, t.n / GOAL), { label: Math.min(t.n, GOAL) + '/' + GOAL, color: 'var(--ok-s)', track: 'var(--soft)' }),
     h('div', null, h('h3', null, 'Meta de hoje'), h('p', null, t.n >= GOAL ? 'Batida! Cada exercício extra dá mais pontos.' : 'Faça ' + GOAL + ' exercícios hoje para manter a sequência.'))));
-  var nd = Object.keys(S.dif).length;
-  if (nd) kids.push(h('div', { class: 'quick one' },
-    h('button', { type: 'button', onclick: function () { go('#e'); } }, h('span', { class: 'qi g' }, ico('redo')), h('span', null, h('b', null, 'O que errei'), h('span', { class: 'small' }, nd ? nd + ' para reforçar' : 'Nada por enquanto')))));
+  var hl = hardList(), nd = hl.length;
+  if (nd) {
+    var totE = hl.reduce(function (a, e) { return a + (S.dif[e] || 0); }, 0), top = hl.slice(0, 3);
+    kids.push(h('div', { class: 'errcard' },
+      h('div', { class: 'ec-top' }, ghost(64, { c: 'peach', acc: 'headband', mood: 'think' }),
+        h('div', { class: 'ec-tx' }, h('div', { class: 'ec-k' }, 'Reforço'), h('h2', null, 'O que errei'),
+          h('div', { class: 'ec-s' }, nd + (nd === 1 ? ' item' : ' itens') + ' para treinar · ' + totE + (totE === 1 ? ' erro' : ' erros')))),
+      h('div', { class: 'ec-chips' }, top.map(function (e) { return h('span', { class: 'ec-chip' }, h('span', { class: 'ec-w' }, e), h('b', null, (S.dif[e] || 1) + 'x')); })),
+      h('div', { class: 'ec-act' }, btn('Treinar', playHard, 'primary'), btn('Ver lista', function () { go('#e'); }))));
+  }
   if (RESTORED) kids.push(h('div', { class: 'msg ok', style: 'margin:0 0 14px' }, 'Recuperei o seu progresso (' + RESTORED + ' etapas) de uma cópia que o navegador guardou.'));
   if (NOSTORE) kids.push(h('div', { class: 'msg warn', style: 'margin:0 0 14px' }, 'Este navegador não está guardando seu progresso. Salve uma cópia ao terminar (aba Progresso).'));
   else if (doneCount() > 0 && (!S.bk || Date.now() - S.bk > 2 * 864e5)) {
@@ -1328,6 +1335,25 @@ function trava(erro) {
   show('Falô English', '', h('div', { class: 'card', style: 'margin-top:24px' }, h('div', { style: 'display:flex;justify-content:center' }, mascot(96, 'happy')), h('h2', { style: 'text-align:center;margin-top:8px' }, 'Acesso protegido'),
     h('p', { class: 'mut' }, 'O conteúdo do livro é protegido. Digite a senha de acesso. Ela fica guardada neste aparelho, então você só digita uma vez.'), input, go1, msg, erro ? h('div', { class: 'msg warn' }, erro) : null));
 }
+/* ===== abertura: todos os fantasmas entram em cena toda vez que o app abre (toque para pular) ===== */
+function splash() {
+  if (/[?&]dbg/.test(location.search) && !/[?&]splash/.test(location.search)) return;
+  var el = h('div', { id: 'splash', role: 'presentation' }), still = reduced(), n = CAST.length, vw = Math.min(window.innerWidth, 520), vh = window.innerHeight;
+  var rx = Math.max(95, Math.min(150, vw / 2 - 40)), ry = Math.max(150, Math.min(300, vh / 2 - 70)), gs = vw < 380 ? 52 : 62;
+  CAST.forEach(function (c, i) {
+    var a = -Math.PI / 2 + i * 2 * Math.PI / n, g = ghost(gs, { c: c[0], acc: c[1], mood: i % 3 === 0 ? 'cheer' : 'happy' });
+    var w = h('div', { class: 'sp-g', style: '--tx:' + Math.round(Math.cos(a) * rx) + 'px;--ty:' + Math.round(Math.sin(a) * ry) + 'px;--dl:' + (0.15 + i * 0.09).toFixed(2) + 's;margin:-' + gs / 2 + 'px 0 0 -' + gs / 2 + 'px' }, g);
+    el.append(w);
+  });
+  var bu = mascot(118, 'cheer');
+  el.append(h('div', { class: 'sp-mid' }, h('div', { class: 'sp-bu' }, bu), h('div', { class: 'sp-t' }, 'Falô'), h('div', { class: 'sp-s' }, 'ENGLISH'), h('div', { class: 'sp-h' }, 'Bora falar inglês?')));
+  document.body.append(el);
+  var fim = still ? 1300 : 3300, off = false;
+  function sair() { if (off) return; off = true; el.classList.add('out'); setTimeout(function () { el.remove(); }, 500); }
+  el.addEventListener('click', sair); setTimeout(sair, fim);
+  if (!still) setTimeout(function () { hop(bu); }, 1600);
+}
+splash();
 if (window.__CIFRADO && !window.__DADOS) {
   var guardada = null; try { guardada = localStorage.getItem('estudo_k'); } catch (e) {}
   if (guardada) abrir(guardada).catch(function () { trava(); }); else trava();
