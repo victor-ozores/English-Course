@@ -779,13 +779,9 @@ function stepsOf(u) {
   s.push('revisao'); return s;
 }
 function nextStep(u) { var s = stepsOf(u); for (var i = 0; i < s.length; i++) if (!done(u, s[i])) return s[i]; return null; }
-/* trava: uma etapa só abre quando a anterior está pronta; uma unidade só abre quando a anterior está pronta (a pessoa pode liberar tudo em Progresso) */
-function stepOpen(u, s) { if (S.cfg.livre) return true; var l = stepsOf(u), i = l.indexOf(s); if (i < 0) return false; for (var j = 0; j < i; j++) if (!done(u, l[j])) return false; return true; }
-function unitOpen(u) {
-  if (S.cfg.livre) return true; var us = book().units, i = us.indexOf(u); if (i <= 0) return true;
-  if (S.prog[u.id] && Object.keys(S.prog[u.id].steps || {}).length) return true;
-  return !nextStep(us[i - 1]);
-}
+/* tudo liberado (pedido dele, 28/12/2026): ninguém fica preso à ordem; a trilha só sugere o próximo passo */
+function stepOpen(u, s) { return stepsOf(u).indexOf(s) >= 0; }
+function unitOpen(u) { return true; }
 function progOf(u) { var s = stepsOf(u), n = s.filter(function (x) { return done(u, x); }).length; return [n, s.length]; }
 function uLabel(u) { return u.tipo === 'gramatica' ? 'Gramática' : 'Módulo ' + u.num; }
 function nextUnit() { var us = book().units; for (var i = 0; i < us.length; i++) if (nextStep(us[i])) return us[i]; return null; }
@@ -834,7 +830,7 @@ function viewHome() {
     h('div', null, h('h3', null, 'Meta de hoje'), h('p', null, t.n >= GOAL ? 'Batida! Cada exercício extra dá mais pontos.' : 'Faça ' + GOAL + ' exercícios hoje para manter a sequência.'))));
   var nd = Object.keys(S.dif).length;
   if (nd) kids.push(h('div', { class: 'quick one' },
-    h('button', { type: 'button', onclick: playHard }, h('span', { class: 'qi g' }, ico('redo')), h('span', null, h('b', null, 'O que errei'), h('span', { class: 'small' }, nd ? nd + ' para reforçar' : 'Nada por enquanto')))));
+    h('button', { type: 'button', onclick: function () { go('#e'); } }, h('span', { class: 'qi g' }, ico('redo')), h('span', null, h('b', null, 'O que errei'), h('span', { class: 'small' }, nd ? nd + ' para reforçar' : 'Nada por enquanto')))));
   if (RESTORED) kids.push(h('div', { class: 'msg ok', style: 'margin:0 0 14px' }, 'Recuperei o seu progresso (' + RESTORED + ' etapas) de uma cópia que o navegador guardou.'));
   if (NOSTORE) kids.push(h('div', { class: 'msg warn', style: 'margin:0 0 14px' }, 'Este navegador não está guardando seu progresso. Salve uma cópia ao terminar (aba Progresso).'));
   else if (doneCount() > 0 && (!S.bk || Date.now() - S.bk > 2 * 864e5)) {
@@ -1083,12 +1079,46 @@ function stepReview(u, s, back) {
   for (var di = 0; di < 2; di++) { var dq = mkDlg(u); if (dq) qs.push(dq); }
   play(shuffle(qs), { rid: u.id + ':revisao', title: INFO.revisao[0], back: back, again: function () { stepReview(u, s, back); }, thr: 0.7, fim: function (ok) { if (ok) mark(u, s); } });
 }
+function hardList() { return Object.keys(S.dif).filter(function (e) { return PT[e]; }).sort(function (a, b) { return S.dif[b] - S.dif[a]; }); }
+/* treino do que errou: tipos de exercício conforme o tamanho do item, sem exigir microfone */
 function playHard() {
-  var ens = Object.keys(S.dif).sort(function (a, b) { return S.dif[b] - S.dif[a]; }).filter(function (e) { return PT[e]; }).slice(0, 10);
-  var types = ['say', 'write', 'tiles', 'choose-pt2en'];
-  var qs = ens.map(function (e, i) { return mkQ(types[i % 4], [e, PT[e]]); });
-  if (!qs.length) { go('#'); return; }
-  play(qs, { rid: 'duro', title: 'O que errei', back: '#', again: playHard, livre: true });
+  var ens = hardList().slice(0, 10), n = 0;
+  var qs = ens.map(function (e, i) {
+    var w = words(e).length, T = w === 1 ? ['choose-pt2en', 'spell', 'write', 'choose-en2pt'] : w === 2 ? ['choose-pt2en', 'write', 'choose-en2pt'] : ['tiles', 'write', 'gap', 'listen'];
+    var q = null; for (var k = 0; k < T.length && !q; k++) { try { q = mkQ(T[(i + k) % T.length], [e, PT[e]]); } catch (x) { q = null; } }
+    return q;
+  }).filter(Boolean);
+  if (!qs.length) { go('#e'); return; }
+  play(qs, { rid: 'duro' + Date.now(), title: 'O que errei', back: '#e', again: playHard, livre: true });
+}
+function viewErrei() {
+  var list = hardList(), shown = 12;
+  var box = h('div'), hdr = h('div');
+  function totalErr() { return list.reduce(function (a, e) { return a + (S.dif[e] || 0); }, 0); }
+  function row(e) {
+    var n = S.dif[e] || 1, r = h('div', { class: 'erow' });
+    r.append(h('div', { class: 'etx' }, h('div', { class: 'een' }, sentEl(e)), h('div', { class: 'ept' }, PT[e])),
+      h('div', { class: 'eside' }, h('span', { class: 'ebad' + (n >= 3 ? ' hot' : '') }, 'errou ' + n + 'x'),
+        h('div', { class: 'eact' },
+          h('button', { type: 'button', class: 'eb', 'aria-label': 'Ouvir', onclick: function () { speak(e); } }, ico('spk', 20)),
+          h('button', { type: 'button', class: 'eb ok', 'aria-label': 'Já sei, tirar da lista', onclick: function () { delete S.dif[e]; save(); list = hardList(); toastMsg('Tirei da lista.'); draw(); } }, ico('check', 20)))));
+    return r;
+  }
+  function draw() {
+    hdr.replaceChildren(); box.replaceChildren();
+    if (!list.length) {
+      hdr.append(h('div', { class: 'card center' }, ghost(96, { c: 'mint', acc: 'crown', mood: 'cheer' }), h('h2', null, 'Nada para reforçar'), h('p', { class: 'small' }, 'Quando você errar um exercício, ele aparece aqui para treinar de novo. Acertar tira da lista.'), btn('Voltar ao início', function () { go('#'); }, 'primary wide')));
+      return;
+    }
+    hdr.append(h('div', { class: 'card ehero' }, h('div', { class: 'erow0' }, ghost(72, { c: 'peach', acc: 'headband', mood: 'think' }), h('div', null, h('h2', { style: 'margin:0' }, list.length + (list.length === 1 ? ' item para reforçar' : ' itens para reforçar')), h('p', { class: 'small', style: 'margin:.2rem 0 0' }, totalErr() + ' erros no total. Acertar um item de novo tira ele da lista.'))),
+      h('div', { class: 'actions stack' }, btn('Treinar agora (' + Math.min(10, list.length) + ')', playHard, 'primary'))));
+    box.append(h('h3', null, 'Os mais difíceis primeiro'));
+    list.slice(0, shown).forEach(function (e) { box.append(row(e)); });
+    if (list.length > shown) box.append(h('div', { class: 'actions' }, btn('Mostrar mais (' + (list.length - shown) + ')', function () { shown += 12; draw(); })));
+    box.append(h('div', { class: 'actions' }, btn('Limpar a lista', function () { if (confirm('Tirar todos os ' + list.length + ' itens da lista? O progresso das aulas não muda.')) { S.dif = {}; save(); list = []; draw(); } })));
+  }
+  draw();
+  show('O que errei', '#', hdr, box);
 }
 
 /* ===== aba Falar ===== */
@@ -1117,7 +1147,7 @@ function viewFalar() {
     teacher('Só se aprende a falar **falando**. Fale alto e claro, perto do celular. Se uma palavra ficar vermelha, ouça devagar e repita só ela antes de tentar a frase de novo.'),
     card(h('h3', null, 'De onde vêm as frases'), sel),
     h('div', { class: 'quick' }, tile('speak', 'spk', 'Repetir', 'Ouvir, ler e falar'), tile('say', 'mic', 'Falar sem ler', 'Do português ao inglês')),
-    h('div', { class: 'quick' }, tile('verbos', 'bolt', 'Só verbos', 'Cada verbo numa frase'), h('button', { type: 'button', onclick: playHard, disabled: !Object.keys(S.dif).length }, h('span', { class: 'qi g' }, ico('redo')), h('span', null, h('b', null, 'O que errei'), h('span', { class: 'small' }, 'Reforço')))),
+    h('div', { class: 'quick' }, tile('verbos', 'bolt', 'Só verbos', 'Cada verbo numa frase'), h('button', { type: 'button', onclick: function () { go('#e'); } }, h('span', { class: 'qi g' }, ico('redo')), h('span', null, h('b', null, 'O que errei'), h('span', { class: 'small' }, 'Reforço')))),
     card(h('h3', null, 'Como a fala é conferida'), h('p', { class: 'small', style: 'margin:0 0 8px' }, how), h('p', { class: 'small', style: 'margin:0' }, 'Se o navegador pedir permissão do microfone toda vez, é porque o arquivo foi aberto direto do aparelho. Pelo link do site (https) ele guarda a sua resposta.')));
 }
 
@@ -1219,8 +1249,6 @@ function viewPerfil() {
       (function () { var sel = h('select', { 'aria-label': 'Tema do app', onchange: function () { S.cfg.tema = sel.value; save(); applyTema(); if ($tema) temaIcon($tema); } }); [['', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']].forEach(function (o) { sel.append(h('option', { value: o[0] }, o[1])); }); sel.value = S.cfg.tema || ''; return sel; })(),
       h('h3', null, 'Tamanho do texto'),
       (function () { var sel = h('select', { 'aria-label': 'Tamanho do texto', onchange: function () { S.cfg.fonte = sel.value; save(); applyTema(); toastMsg('Tamanho do texto mudado.'); } }); [['p', 'Pequeno'], ['m', 'Padrão'], ['g', 'Grande'], ['x', 'Bem grande']].forEach(function (o) { sel.append(h('option', { value: o[0] }, o[1])); }); sel.value = S.cfg.fonte || 'm'; return sel; })()),
-    card(h('h3', null, 'Ordem das aulas'), h('p', { class: 'small' }, 'O app segue o livro: cada etapa abre quando a anterior termina, e cada unidade abre quando a anterior termina. Ligue só se quiser ver tudo aberto, por exemplo para revisar.'),
-      swRow('Abrir tudo, sem ordem', 'livre')),
     card(h('h3', null, 'Sons e vibração'), h('p', { class: 'small' }, 'Os sons são curtinhos e baixos. Se preferir silêncio, desligue.'),
       swRow('Sons de acerto, erro e conclusão', 'som'),
       h('div', { class: 'row2s' }, h('span', null, 'Volume dos sons'), h('input', { type: 'range', class: 'range', min: '0.1', max: '1', step: '0.05', value: String(S.cfg.vol), 'aria-label': 'Volume dos sons', oninput: function (e) { S.cfg.vol = +e.target.value; }, onchange: function () { save(); sfx('ok'); } })),
@@ -1229,7 +1257,7 @@ function viewPerfil() {
       !('speechSynthesis' in window) ? h('div', { class: 'msg warn' }, 'Este navegador não tem voz. Use o Chrome.') : !voice ? h('div', { class: 'msg warn' }, 'Não achei uma voz em inglês. No Android, instale o "Reconhecimento e síntese de fala" do Google; no Windows, adicione o idioma inglês.') : h('p', { class: 'small', style: 'margin:10px 0 0' }, 'Voz em uso: ' + voice.name + '.'),
       h('p', { class: 'small', style: 'margin:8px 0 0' }, SRC() ? 'Conferência da fala: automática (precisa de internet e do microfone liberado).' : canRecord() ? 'Conferência da fala: por gravação (você compara com o modelo). No Chrome ela é automática.' : 'Conferência da fala: indisponível neste navegador. Use o Chrome.')),
     card(h('h3', null, 'Calibração do microfone'), h('p', { class: 'small' }, 'O microfone do navegador erra mais a vogal de uma palavra solta (bread vira brad, ham vira him). O app já aceita isso. Quando ele errar outra coisa e você tiver certeza de que falou certo, toque em "O microfone errou, eu falei certo": o app aprende e passa a aceitar.'), h('p', null, calCount() ? calCount() + ' correção(ões) aprendida(s) neste aparelho.' : 'Nenhuma correção aprendida ainda.'), calCount() ? btn('Apagar as correções', function () { if (confirm('Apagar as correções do microfone?')) { S.cal = {}; save(); viewPerfil(); } }) : null),
-    card(h('h3', null, 'Reforço'), h('p', null, nd ? nd + ' item(ns) que você errou e ainda não acertou de novo.' : 'Nada para reforçar agora.'), nd ? btn('Treinar o que errei', playHard, 'primary') : null),
+    card(h('h3', null, 'Reforço'), h('p', null, nd ? nd + ' item(ns) que você errou e ainda não acertou de novo.' : 'Nada para reforçar agora.'), nd ? btn('Ver o que errei', function () { go('#e'); }, 'primary') : null),
     creditsCard(),
     card(h('h3', null, 'Zerar tudo'), h('p', { class: 'small' }, 'Apaga o progresso deste aparelho. Salve uma cópia antes.'), btn('Apagar progresso', function () { if (confirm('Apagar TODO o progresso deste aparelho? Isso não dá para desfazer.')) { S = fresh(); save(); go('#'); } })));
 }
@@ -1251,6 +1279,7 @@ function route() {
   if (p[0] === 'u') { var u = UNITS[decodeURIComponent(p[1] || '')]; if (u) return p[2] ? viewStep(u, p[2]) : viewUnit(u); }
   if (p[0] === 'p') return viewPerfil();
   if (p[0] === 'f') return viewFalar();
+  if (p[0] === 'e') return viewErrei();
   viewHome();
 }
 function start() {
