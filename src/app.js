@@ -248,7 +248,7 @@ function loadBooks() {
   Object.keys(D).forEach(function (id) {
     var b = { id: id, nome: D[id].nome, units: [] };
     Object.keys(D[id].files).sort().forEach(function (f) {
-      if (f.charAt(0) === '_') { if (f === '_alternativas') parseAlt(D[id].files[f]); else if (f === '_contextos') parseCtx(D[id].files[f]); else if (f === '_dicas') parseDicas(D[id].files[f]); else if (f === '_imagens') parseImg(D[id].files[f]); else if (f === '_cenarios') parseCen(id, D[id].files[f]); return; }
+      if (f.charAt(0) === '_') { if (f === '_alternativas') parseAlt(D[id].files[f]); else if (f === '_contextos') parseCtx(D[id].files[f]); else if (f === '_dicas') parseDicas(D[id].files[f]); else if (f === '_cenarios') parseCen(id, D[id].files[f]); return; }
       var u = parseUnit(id, f, D[id].files[f]); b.units.push(u); UNITS[u.id] = u;
     });
     BOOKS.push(b);
@@ -320,14 +320,6 @@ function hintSegs(text) {
 }
 
 /* ===== respostas equivalentes (boa noite = good evening OU good night) ===== */
-/* desenhos (pictogramas ARASAAC): "inglês | número"; linha com "= " na frente é correção feita à mão */
-var IMGP = {}, IMGBASE = '{{IMGBASE}}';
-function parseImg(text) {
-  String(text || '').split('\n').forEach(function (l) {
-    l = l.replace(/^=\s*/, '').trim(); var i = l.lastIndexOf(' | '); if (i < 1) return;
-    var k = l.slice(0, i).toLowerCase().trim(), n = parseInt(l.slice(i + 3), 10); if (isNaN(n)) return; if (k && n > 0) IMGP[k] = n; else if (k && n === 0) delete IMGP[k];
-  });
-}
 /* fotos de cenário (uma por módulo): "módulo | arquivo | título | autor | licença | link" */
 var SCEN = {}, CENBASE = '{{IMGBASE}}'.replace(/p\/$/, 'c/');
 function parseCen(book, text) {
@@ -342,10 +334,30 @@ function sceneImg(u) {
   im.onerror = function () { im.remove(); };
   return im;
 }
+/* emojis 3D (Fluent Emoji, Microsoft, MIT): cada emoji vira uma imagem docs/img/e/<codigo>.webp */
+var EMOBASE = '{{IMGBASE}}'.replace(/p\/$/, 'e/');
+function emoParts(e) {
+  var t = String(e || ''); if (!t) return [];
+  try { if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(t)).map(function (x) { return x.segment; }); } catch (x) {}
+  return [t];
+}
+function emoUrl(g) {
+  var cps = Array.from(g).map(function (ch) { return ch.codePointAt(0); }).filter(function (c) { return c !== 0xFE0F; });
+  return EMOBASE + cps.map(function (c) { return c.toString(16); }).join('-') + '.webp';
+}
+/* um emoji ou mais, como imagens (se a imagem falhar, volta o texto) */
+function emoNode(e) {
+  var box = h('span', { class: 'e3' });
+  emoParts(e).forEach(function (g) {
+    var im = h('img', { src: emoUrl(g), alt: '', draggable: 'false' });
+    im.onerror = function () { im.replaceWith(document.createTextNode(g)); };
+    box.append(im);
+  });
+  return box;
+}
 function picOf(en) {
-  var t = String(en || '').toLowerCase().trim(); if (IMGP[t]) return IMGBASE + IMGP[t] + '.webp';
-  var k = t.replace(/^(a|an|the) /, ''); if (IMGP[k]) return IMGBASE + IMGP[k] + '.webp';
-  return '';
+  var e = typeof cardEmo === 'function' ? cardEmo(en) : ''; if (!e) return '';
+  var ps = emoParts(e); return ps.length === 1 ? emoUrl(ps[0]) : '';
 }
 function parseCtx(text) {
   text.split('\n').forEach(function (raw) {
@@ -982,7 +994,7 @@ function stepRead(u, s, back) {
   paras.forEach(function (ps) {
     var pe = h('div', { class: 'rpar' });
     ps.forEach(function (r) {
-      pe.append(h('span', { class: 'rs' }, sentEl(r[0]), h('span', { class: 'rpt' }, ' ' + r[1])));
+      pe.append(h('span', { class: 'rs' }, sentEl(r[0]), h('span', { class: 'rpt' }, ' ', ptEl(r[1], r[0]))));
       pe.append(' ');
     });
     wrap.append(pe);
@@ -1013,7 +1025,7 @@ function stepDialog(u, s, back) {
   var wrap = h('div', { class: 'dlg' }), c = card(sceneImg(u), h('h3', null, 'A cena'), h('p', null, rich(u.cena || '')));
   lines.forEach(function (r) {
     var sc = scene(r[1], { spk: true, seed: r[0], side: me(r[0]) ? 'r' : '', shift: me(r[0]) ? 3 : 0 });
-    wrap.append(h('div', { class: 'dl' }, h('div', { class: 'who' + (me(r[0]) ? ' r' : '') }, r[0]), sc, h('div', { class: 'ptl' + (me(r[0]) ? ' r' : '') }, r[2])));
+    wrap.append(h('div', { class: 'dl' }, h('div', { class: 'who' + (me(r[0]) ? ' r' : '') }, r[0]), sc, h('div', { class: 'ptl' + (me(r[0]) ? ' r' : '') }, ptEl(r[2], r[1]))));
   });
   c.append(wrap, h('div', { class: 'actions' },
     btn('Ouvir tudo', function () { var tok = ++seq; speakSeq(lines.map(function (r) { return r[1]; }), 0, tok); }, '', 'spk'),
@@ -1203,7 +1215,7 @@ function creditsCard() {
     return h('li', null, (u ? u.titulo + ': ' : ''), '“' + String(c.titulo).replace(/<[^>]*>/g, '').trim() + '”', ' — ' + c.autor + ' (' + c.lic + ') ', h('a', { href: c.url, target: '_blank', rel: 'noopener noreferrer' }, 'origem'));
   });
   return h('details', { class: 'card creditos' }, h('summary', null, 'Créditos das imagens'),
-    h('p', { class: 'small' }, 'Os desenhos das cartas são pictogramas do ARASAAC (arasaac.org), de Sergio Palao, Governo de Aragão, licença CC BY-NC-SA 4.0. Uso pessoal e sem fins comerciais.'),
+    h('p', { class: 'small' }, 'Os desenhos das cartas são emojis 3D do projeto Fluent Emoji, da Microsoft (licença MIT).'),
     ph.length ? h('p', { class: 'small' }, 'Fotos dos cenários (licenças abertas, do Wikimedia Commons):') : null, ph.length ? h('ul', { class: 'small credl' }, ph) : null);
 }
 
@@ -1266,5 +1278,5 @@ if (window.__CIFRADO && !window.__DADOS) {
   var guardada = null; try { guardada = localStorage.getItem('estudo_k'); } catch (e) {}
   if (guardada) abrir(guardada).catch(function () { trava(); }); else trava();
 } else start();
-if (/[?&]dbg/.test(location.search)) window.__dbg = { imgOpts: imgOpts, IMGP: IMGP, SCEN: SCEN, picOf: picOf, runCards: runCards, deckOf: deckOf, catPlan: catPlan, stepsOf: stepsOf, stepOpen: stepOpen, unitOpen: unitOpen, nextStep: nextStep, cardEmo: cardEmo, unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { cardEmo: cardEmo, ptSegs: ptSegs, imgOpts: imgOpts, emoNode: emoNode, SCEN: SCEN, picOf: picOf, runCards: runCards, deckOf: deckOf, catPlan: catPlan, stepsOf: stepsOf, stepOpen: stepOpen, unitOpen: unitOpen, nextStep: nextStep, cardEmo: cardEmo, unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
 })();

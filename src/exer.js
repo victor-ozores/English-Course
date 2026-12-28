@@ -4,7 +4,7 @@
 
 /* figurinhas (emoji do aparelho) para as perguntas "qual destas imagens é...?" */
 var EMO = {
-  bread: '🍞', ham: '🥓', cheese: '🧀', meat: '🥩', chicken: '🍗', fish: '🐟', rice: '🍚', beans: '🫘', potato: '🥔', water: '💧', juice: '🧃', tea: '🍵', soda: '🥤', coffee: '☕', milk: '🥛', orange: '🍊',
+  bread: '🍞', ham: '🍖', cheese: '🧀', meat: '🥩', chicken: '🍗', fish: '🐟', rice: '🍚', beans: '🫘', potato: '🥔', water: '💧', juice: '🧃', tea: '🍵', soda: '🥤', coffee: '☕', milk: '🥛', orange: '🍊',
   book: '📕', newspaper: '📰', pizza: '🍕', letter: '✉️', tomato: '🍅', box: '📦', bus: '🚌', glass: '🥛', city: '🏙️', family: '👨‍👩‍👧', boy: '👦', child: '🧒', man: '👨', woman: '👩', 'comic book': '📚',
   father: '👨', mother: '👩', brother: '👦', sister: '👧', restaurant: '🍽️', car: '🚗', school: '🏫', church: '⛪', bank: '🏦', store: '🏪', office: '🏢', airport: '✈️', street: '🛣️', table: '🪑', bed: '🛏️',
   wall: '🧱', lunch: '🍛', dinner: '🍲', summer: '☀️', winter: '❄️', notebook: '📓', pencil: '✏️', pen: '🖊️', wife: '👩', husband: '👨', son: '👦', daughter: '👧', apple: '🍎', park: '🌳', motorcycle: '🏍️',
@@ -47,6 +47,57 @@ function sentEl(text) {
   });
   return box;
 }
+/* texto em PORTUGUÊS com traço pontilhado por palavra; toque mostra o inglês (como no Duolingo) */
+function nrm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u2019/g, "'").trim(); }
+function ptAlts(h) { return String(h || '').replace(/\([^)]*\)/g, ' ').split(/\s*[,;\/]\s*|\s+ou\s+/).map(nrm).filter(Boolean); }
+var RHINT = null;
+function rhint() {
+  if (RHINT) return RHINT; RHINT = {};
+  Object.keys(HINT).forEach(function (k) { ptAlts(HINT[k]).forEach(function (a) { var b = k.replace(/^to /, ''); var l = (RHINT[a] = RHINT[a] || {}); l[b] = k; }); });
+  return RHINT;
+}
+function ptSegs(pt, en) {
+  var toks = String(pt).match(/[A-Za-zÀ-ÿ]+(?:['\u2019-][A-Za-zÀ-ÿ]+)*|[^A-Za-zÀ-ÿ]+/g) || [], out = [], i = 0;
+  var es = en ? hintSegs(en).filter(function (x) { return x.word && x.hint; }) : [];
+  es.forEach(function (x) { x.alts = ptAlts(x.hint); });
+  function isW(t) { return /^[A-Za-zÀ-ÿ]/.test(t); }
+  function find(key) { for (var q = 0; q < es.length; q++) if (es[q].alts.indexOf(key) >= 0) return es[q].w; return ''; }
+  function stem(wd) {
+    for (var q = 0; q < es.length; q++) for (var a = 0; a < es[q].alts.length; a++) {
+      var al = es[q].alts[a]; if (al.indexOf(' ') < 0 && /r$/.test(al) && al.length >= 4 && wd.length > al.length - 2 && wd.indexOf(al.slice(0, -2)) === 0 && wd !== al.slice(0, -2)) return es[q].w;
+    } return '';
+  }
+  while (i < toks.length) {
+    var t = toks[i]; if (!isW(t)) { out.push({ w: t, hint: '', word: false }); i++; continue; }
+    var done = false;
+    for (var n = 3; n >= 1 && !done; n--) {
+      var parts = [t], j = i + 1;
+      while (parts.length < n && toks[j] === ' ' && toks[j + 1] && isW(toks[j + 1])) { parts.push(toks[j + 1]); j += 2; }
+      if (parts.length !== n) continue;
+      var key = nrm(parts.join(' ')), hnt = find(key);
+      if (!hnt && n === 1) hnt = stem(key);
+      if (!hnt) { var r = rhint()[key], ks = r ? Object.keys(r) : []; if (ks.length === 1) hnt = r[ks[0]]; }
+      if (hnt) { out.push({ w: parts.join(' '), hint: hnt, word: true }); i = j; done = true; }
+    }
+    if (!done) { out.push({ w: t, hint: '', word: true }); i++; }
+  }
+  return out;
+}
+function ptEl(pt, en, o) {
+  o = o || {}; var box = h('span', { class: 'sent ptx' }), segs = ptSegs(pt, en);
+  var withHint = segs.filter(function (x) { return x.hint; }).length;
+  var wc = words(pt).length;
+  if (en && ((o.whole && wc <= 2) || (!withHint && wc <= 6))) segs = [{ w: String(pt), hint: en, word: true }];
+  segs.forEach(function (sg) {
+    if (!sg.word) { box.append(sg.w); return; }
+    var sp = h('span', { class: 'w' + (sg.hint ? '' : ' nohint'), role: 'button', tabindex: '0' }, sg.w);
+    function tap(e) { e.stopPropagation(); if (sg.hint) tipOn(sp, sg.hint); else clearTip(); }
+    sp.addEventListener('click', tap);
+    sp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(e); } });
+    box.append(sp);
+  });
+  return box;
+}
 /* cena: fantasminha + balão (com 🔊 e palavras tocáveis, ou texto simples em português) */
 var sceneG = null;
 function scene(text, o) {
@@ -55,7 +106,7 @@ function scene(text, o) {
   g.addEventListener('click', function () { hop(g); sfx('tap'); });
   var bub = h('div', { class: 'bub' + (text === '' ? ' empty' : '') });
   if (o.spk) bub.append(h('button', { type: 'button', class: 'spk', 'aria-label': 'Ouvir a frase', onclick: function () { speak(text); } }, ico('spk', 24)));
-  if (o.node) bub.append(o.node); else bub.append(o.plain ? h('span', { class: 'pt' }, text) : sentEl(text));
+  if (o.node) bub.append(o.node); else bub.append(o.plain ? h('span', { class: 'pt' }, ptEl(text, o.seed)) : sentEl(text));
   return h('div', { class: 'scene' + (o.side === 'r' ? ' r' : '') }, g, bub);
 }
 function xq(t, sub) { return h('h2', { class: 'xq' }, t, sub ? h('small', null, sub) : null); }
@@ -103,12 +154,6 @@ function imgOpts(q) {
     var seenI = {}, okAll = q.options.every(function (o) { var pp = picOf(o); if (!pp || seenI[pp]) return false; seenI[pp] = 1; return true; });
     if (okAll) return shuffle([q.answer].concat(q.options.filter(function (o) { return o !== q.answer; }).slice(0, 2)).map(function (o) { return { k: String(o).toLowerCase().trim(), pic: picOf(o), ans: o === q.answer }; }));
   }
-  if (pa && /^[a-z' ]+$/.test(ans)) {
-    var ws0 = wordSet(), verb = /^to /.test(ans);
-    var pl = Object.keys(IMGP).filter(function (w) { return w !== ans && IMGP[w] !== IMGP[ans] && /^[a-z' ]+$/.test(w) && /^to /.test(w) === verb && w.split(' ').length <= 2 && (ws0.indexOf(w) >= 0 || ws0.indexOf(w.replace(/^to /, '')) >= 0); });
-    var tw = shuffle(pl).slice(0, 2);
-    if (tw.length === 2) return shuffle([{ k: ans, pic: pa, ans: true }].concat(tw.map(function (w) { return { k: w, pic: picOf(w) }; })));
-  }
   var k = emoKey(q.answer); if (!k) return null;
   var ws = wordSet(), pool = Object.keys(EMO).filter(function (w) { return !EMOBAN.test(w) && w !== k && EMO[w] !== EMO[k] && ws.indexOf(w) >= 0; });
   if (pool.length < 2) pool = Object.keys(EMO).filter(function (w) { return !EMOBAN.test(w) && w !== k && EMO[w] !== EMO[k]; });
@@ -119,7 +164,7 @@ function imgChoice(q, c, im) {
   var right = im.filter(function (o) { return o.ans; })[0].k, sel = null, bs = [], grid = h('div', { class: 'icards' });
   c.box.append(xq('Qual destas imagens é “' + q.prompt + '”?'));
   im.forEach(function (o, i) {
-    var b = h('button', { type: 'button', class: 'icard', 'data-k': String(i + 1), style: '--i:' + i }, h('span', { class: 'em', 'aria-hidden': 'true' }, o.pic ? h('img', { src: o.pic, alt: '', draggable: 'false' }) : o.em), h('span', { class: 'lb' }, h('span', null, o.k), h('span', { class: 'kb' }, String(i + 1))));
+    var b = h('button', { type: 'button', class: 'icard', 'data-k': String(i + 1), style: '--i:' + i }, h('span', { class: 'em', 'aria-hidden': 'true' }, o.pic ? h('img', { src: o.pic, alt: '', draggable: 'false' }) : emoNode(o.em)), h('span', { class: 'lb' }, h('span', null, o.k), h('span', { class: 'kb' }, String(i + 1))));
     b.onclick = function () { if (b.disabled) return; sel = o.k; bs.forEach(function (x) { x.classList.toggle('sel', x === b); }); c.enable(true); speak(o.k); };
     bs.push(b); grid.append(b);
   });
@@ -623,7 +668,7 @@ function play2(qs, o, sv) {
 var EMOX = {
   eat: '🍴', drink: '🥤', speak: '🗣️', write: '✍️', read: '📖', work: '💼', study: '📚', learn: '🧠', teach: '🧑‍🏫', go: '🚶', live: '🏠', cook: '🍳', buy: '🛍️', watch: '📺', wash: '🧼', travel: '🧳', take: '🤲', 'wake up': '⏰', sell: '🏷️', play: '🎮',
   walk: '🚶', run: '🏃', swim: '🏊', sing: '🎤', dance: '💃', drive: '🚗', listen: '👂', look: '👀', talk: '💬', ask: '🙋', pay: '💳', call: '📞', enter: '🚪', open: '🔓', close: '🔒', clean: '🧼', stay: '🛋️', come: '👋', love: '❤️', hate: '😠',
-  pray: '🙏', laugh: '😂', smoke: '🚬', vote: '🗳️', fly: '🕊️', break: '💔', wear: '👔', forget: '🤔', bite: '🦷', hide: '🙈', give: '🎁', send: '📤', meet: '🤝', hear: '👂', hold: '✊', sit: '🪑', 'sit down': '🪑', see: '👁️', find: '🔎', use: '🔧',
+  pray: '🤲', laugh: '😂', smoke: '🚬', vote: '🗳️', fly: '🕊️', break: '💔', wear: '👔', forget: '🤔', bite: '🦷', hide: '🙈', give: '🎁', send: '📤', meet: '🤝', hear: '👂', hold: '✊', sit: '🪑', 'sit down': '🪑', see: '👁️', find: '🔎', use: '🔧',
   think: '💭', fight: '🥊', catch: '🧤', keep: '🗃️', feel: '😌', leave: '👋', bring: '📦', put: '📥', hit: '👊', hurt: '🤕', explain: '🗣️', share: '🤝', touch: '☝️', invite: '💌', marry: '💍', adopt: '🐾', bark: '🐕', save: '💰', choose: '👉',
   graduate: '🎓', recommend: '👍', observe: '🔭', scare: '😱', admire: '🤩', rescue: '🚒', invent: '💡', compare: '⚖️', discuss: '🗨️', punch: '👊', dig: '⛏️', grow: '🌱', freeze: '🧊', tear: '📄', sink: '⚓', bend: '🙇', bet: '🎲', beat: '🏆',
   stop: '🛑', arrive: '🛬', rest: '😌', visit: '🗺️', exercise: '🏋️', 'work out': '🏋️', 'log in': '🔑', access: '🔑', download: '⬇️', jump: '🤸', 'jump rope': '🪢', type: '⌨️', answer: '💬', say: '💬', tell: '🗣️', turn: '↪️', joke: '😄', tease: '😜', mock: '😜',
@@ -638,7 +683,7 @@ var EMOX = {
   manager: '👔', owner: '🔑', businessman: '👔', businesswoman: '👩‍💼', atm: '🏧', teller: '🏦', 't-shirt': '👕', 'medical check-up': '🩺', overtime: '⏰', wild: '🦁', adoption: '🐾', male: '♂️', female: '♀️', breed: '🐕', animals: '🐾', 'early bird': '🐦',
   prank: '🤪', fun: '🎉', funny: '😂', show: '🎤', comedian: '🎤', sarcastic: '😏', 'black humor': '🖤', 'exchange program': '🎒', 'culture shock': '😵', rude: '😠', nice: '😊', weird: '🤪', pride: '🌈', religion: '🕊️', handshake: '🤝', hug: '🤗', kiss: '😘',
   greeting: '👋', leader: '🧑‍💼', walkman: '🎧', discman: '💿', 'skipping rope': '🪢', 'cassette tape': '📼', 'video rental store': '📼', typewriter: '⌨️', ebook: '📱', 'vinyl record': '💿', mixtape: '📼', 'miniature car': '🚗', 'inline skates': '🛼', kid: '🧒',
-  playground: '🛝', collection: '🗃️', marbles: '🔮', hopscotch: '🔢', dodgeball: '🏐', top: '🪀', 'teddy bear': '🧸', childhood: '👶', pool: '🏊', seesaw: '⚖️', 'jungle gym': '🧗', slide: '🛝', swing: '🎠', rabbi: '✡️', holy: '🙏', catholic: '⛪',
+  playground: '🛝', collection: '🗃️', marbles: '🔮', hopscotch: '🔢', dodgeball: '🏐', top: '🪀', 'teddy bear': '🧸', childhood: '👶', pool: '🏊', seesaw: '⚖️', 'jungle gym': '🧗', slide: '🛝', swing: '🎠', rabbi: '✡️', holy: '🤲', catholic: '⛪',
   evangelical: '📖', muslim: '🕌', jew: '✡️', jewish: '✡️', atheist: '🚫', heaven: '☁️', hell: '🔥', service: '⛪', color: '🎨', fan: '📣', player: '🎮', countryside: '🌄', tall: '📏', short: '📏', slow: '🐢', cheap: '💸', expensive: '💎', famous: '🌟',
   'e-sport': '🎮', sport: '🏅', championship: '🏆', best: '🥇', worst: '👎', controversial: '⚡', humor: '😄', career: '💼', role: '🎭', audience: '👏', fantasy: '🧙', fiction: '📚', universe: '🌌', argument: '🗨️', discussion: '🗨️', example: '📌',
   young: '🧒', age: '🎂', problem: '⚠️', complaint: '😤', tasty: '😋', price: '🏷️', population: '👥', overweight: '⚖️', plot: '📜', slave: '⛓️', freedom: '🕊️', filmmaker: '🎬', violence: '💥', soundtrack: '🎼', award: '🏆', celebration: '🎉', camping: '⛺',
@@ -651,7 +696,7 @@ var EMOX = {
   'steering wheel': '🛞', accelerator: '🦶', brake: '🛑', clutch: '🦶', trunk: '🧳', 'spare tire': '🛞', fuel: '⛽', gasoline: '⛽', ethanol: '⛽', 'driving school': '🚗', "driver's license": '🪪', option: '🔀', product: '📦', quality: '⭐',
   'online shopping': '🛒', 'in person': '🧍', peace: '☮️', couple: '💑', 'in-laws': '👪', spider: '🕷️', moth: '🦋', beard: '🧔', arachnophobia: '🕷️', coulrophobia: '🤡', stunning: '🤩', earth: '🌍', sky: '🌌', astronaut: '🧑‍🚀', space: '🚀', planet: '🪐',
   galaxy: '🌌', spaceship: '🚀', infinite: '♾️', 'sci-fi': '👽', 'thanksgiving day': '🦃', 'new year': '🎆', carnival: '🎭', anxious: '😬', season: '🍂', easter: '🐰', afraid: '😨', proud: '😌', worried: '😟', married: '💍', ready: '✅', interested: '🧐',
-  different: '🔀', hello: '👋', hi: '👋', thanks: '🙏', 'thank you': '🙏', please: '🙏', yes: '✅', no: '❌', 'good morning': '🌅', 'good afternoon': '🌤️', 'good evening': '🌆', 'good night': '🌙', 'in the morning': '🌅', 'in the afternoon': '🌤️',
+  different: '🔀', hello: '👋', hi: '👋', thanks: '😊', 'thank you': '😊', please: '🥺', yes: '✅', no: '❌', 'good morning': '🌅', 'good afternoon': '🌤️', 'good evening': '🌆', 'good night': '🌙', 'in the morning': '🌅', 'in the afternoon': '🌤️',
   'in the evening': '🌆', 'at night': '🌙', noon: '🕛', midnight: '🌃', today: '📆', tomorrow: '➡️', yesterday: '⬅️', monday: '📅', tuesday: '📅', wednesday: '📅', thursday: '📅', friday: '🎉', saturday: '🎉', sunday: '🛋️', weekend: '🎉',
   january: '🗓️', february: '🗓️', march: '🗓️', april: '🗓️', may: '🗓️', june: '🗓️', july: '🗓️', august: '🗓️', september: '🗓️', october: '🗓️', november: '🗓️', december: '🎄', one: '1️⃣', two: '2️⃣', three: '3️⃣', four: '4️⃣', five: '5️⃣', six: '6️⃣',
   seven: '7️⃣', eight: '8️⃣', nine: '9️⃣', ten: '🔟', english: '🇬🇧', german: '🇩🇪', french: '🇫🇷', spanish: '🇪🇸', chinese: '🇨🇳', portuguese: '🇧🇷', japanese: '🇯🇵', brazil: '🇧🇷', usa: '🇺🇸', 'united states': '🇺🇸', 'new zealand': '🇳🇿', china: '🇨🇳',
@@ -694,7 +739,7 @@ on weekends|🎉
 to learn from|🎓
 after|⏭️
 before|⏮️
-to need|🙏
+to need|🤲
 to log out|🚪
 she|👩
 thirty|3️⃣0️⃣
@@ -743,7 +788,7 @@ to make|🛠️
 to do|✅
 to get|📥
 rented|🔑
-need|🙏
+need|🤲
 to check in|🏨
 to take a tour|🗺️
 to get a visa|🛂
@@ -763,7 +808,7 @@ for dinner|🍲
 us|🧑‍🤝‍🧑
 some|🍪
 would you like some coffee?|☕❓
-yes, please.|🙏✅
+yes, please.|🥺✅
 no, thank you.|🙅
 would|🌟
 to wait|⏳
@@ -948,7 +993,7 @@ used to|⏪
 little|🤏
 hide and seek|🙈
 monkey bars|🧗
-to believe|🙏
+to believe|🤲
 to intend|🎯
 agnostic|🤷‍♂️
 popular|🌟
@@ -1011,7 +1056,7 @@ usually|🔁
 kind|🏷️
 to complain|😤
 enough|✋
-sacrifice|🙏
+sacrifice|🤲
 easily|🪶
 difficult|🧗
 propensity|🧲
@@ -1264,17 +1309,17 @@ function runCards(list, o) {
     var c = queue[0], revealed = false, tries = 0, busy = false, live = false, rec = null, key = c.u + '|' + c.en;
     var img = cardEmo(c.en), kind = c.verb ? 'verbo' : c.cat === 'expressoes' ? 'expressão' : c.cat ? 'palavra' : /\s/.test(c.en) && words(c.en).length > 1 ? 'expressão' : 'palavra';
     function emojiEl() {
-      return img && nPict(img) > 1 ? h('div', { class: 'fimg duo' }, castFor(c.en, 78, 'happy'), h('span', { class: 'fbub', 'aria-hidden': 'true' }, img))
-        : h('div', { class: 'fimg' + (img ? '' : ' noimg') }, img ? h('span', { 'aria-hidden': 'true' }, img) : mascot(86, 'think'));
+      return img && nPict(img) > 1 ? h('div', { class: 'fimg duo' }, castFor(c.en, 78, 'happy'), h('span', { class: 'fbub', 'aria-hidden': 'true' }, emoNode(img)))
+        : h('div', { class: 'fimg' + (img ? '' : ' noimg') }, img ? h('span', { 'aria-hidden': 'true' }, emoNode(img)) : mascot(86, 'think'));
     }
     var pic = picOf(c.en), imgEl;
     if (pic) {
       var pimg = h('img', { src: pic, alt: '', draggable: 'false' });
-      imgEl = h('div', { class: 'fimg pic' }, pimg);
+      imgEl = h('div', { class: 'fimg pic e3d' }, pimg);
       pimg.onerror = function () { var n = emojiEl(); if (imgEl.parentNode) imgEl.replaceWith(n); imgEl = n; };
     } else imgEl = emojiEl();
     var enEl = h('div', { class: 'fen' }), msg = h('div', { class: 'fmsg' }), ctl = h('div', { class: 'fctl' });
-    var cardEl = h('div', { class: 'fcard' + (dirIn && !reduced() ? ' in' + dirIn : '') }, imgEl, h('div', { class: 'fkind' }, kind), h('div', { class: 'fpt' }, c.pt), enEl);
+    var cardEl = h('div', { class: 'fcard' + (dirIn && !reduced() ? ' in' + dirIn : '') }, imgEl, h('div', { class: 'fkind' }, kind), h('div', { class: 'fpt' }, ptEl(c.pt, c.en, { whole: true })), enEl);
     function hidden() { return c.en.replace(/[A-Za-z0-9']/g, '_').split(' ').join('  ').replace(/_/g, '_ ').trim(); }
     enEl.replaceChildren(h('div', { class: 'hid' }, hidden()));
     var top = h('div', { class: 'cxtop' }, bar(answered, total), h('b', null, Math.min(answered + 1, total) + ' de ' + total));
