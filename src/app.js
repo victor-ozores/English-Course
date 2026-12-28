@@ -569,15 +569,34 @@ function doneCount() { var n = 0; Object.keys(S.prog).forEach(function (k) { var
 function stamp() { var d = new Date(); function z(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
 function snapshot() { var o = JSON.parse(JSON.stringify(S)); delete o.round; o.app = 'estudo-ingles'; o.exportedAt = new Date().toISOString(); return JSON.stringify(o, null, 1); }
 function saved(cb) { S.bk = Date.now(); save(); if (cb) cb(); }
+/* aviso claro de que a cópia foi salva (ou não), com o que fazer */
+function saveBox(ok, title, lines, cb) {
+  var old = document.getElementById('savebox'); if (old) old.remove();
+  var box;
+  function fechar() { box.remove(); if (cb) cb(); }
+  box = h('div', { id: 'savebox', class: 'sbox', role: 'dialog', 'aria-modal': 'true' },
+    h('div', { class: 'sbc' }, mascot(76, ok ? 'cheer' : 'sad'), h('h2', null, title),
+      lines.map(function (t) { return h('p', null, t); }),
+      h('div', { class: 'actions' },
+        ok ? btn('Copiar o código também', function (ev) { var b = ev.currentTarget; try { navigator.clipboard.writeText(toCode()).then(function () { b.textContent = 'Código copiado ✓'; }, function () { b.textContent = 'Não consegui copiar'; }); } catch (e) { b.textContent = 'Não consegui copiar'; } }) : null,
+        btn('Entendi', fechar, 'primary'))));
+  document.body.append(box);
+}
 function baixar(cb) {
+  var nome = 'progresso-estudo-' + stamp() + '.json';
   var blob = new Blob([snapshot()], { type: 'application/json' });
-  var a = h('a', { href: URL.createObjectURL(blob), download: 'progresso-estudo-' + stamp() + '.json' }); document.body.append(a); a.click(); a.remove(); saved(cb);
+  var a = h('a', { href: URL.createObjectURL(blob), download: nome }); document.body.append(a); a.click(); a.remove();
+  S.bk = Date.now(); save();
+  saveBox(true, 'Cópia baixada', ['Arquivo: ' + nome, 'No celular ele vai para a pasta Downloads (aparece o aviso “download concluído” do navegador). Para voltar o progresso depois: Progresso > Importar arquivo.', 'Se o aviso do download não apareceu, use o botão abaixo para copiar o código e cole numa conversa com você mesmo.'], cb);
 }
 function canShareFile() { try { var f = new File(['{}'], 'a.json', { type: 'application/json' }); return !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } }
 function compartilhar(cb) {
   try {
     var f = new File([snapshot()], 'progresso-estudo-' + stamp() + '.json', { type: 'application/json' });
-    navigator.share({ files: [f], title: 'Progresso do estudo de inglês' }).then(function () { saved(cb); }, function () {});
+    navigator.share({ files: [f], title: 'Progresso do estudo de inglês' }).then(function () {
+      S.bk = Date.now(); save();
+      saveBox(true, 'Cópia enviada', ['Você mandou o arquivo pelo menu de compartilhar. Confira no lugar que escolheu (Drive, WhatsApp, e-mail) se ele chegou.'], cb);
+    }, function (e) { if (e && e.name === 'AbortError') { toastMsg('Cancelado: nada foi salvo.'); } else baixar(cb); });
   } catch (e) { baixar(cb); }
 }
 function exportar(cb) { if (canShareFile() && window.matchMedia && matchMedia('(pointer:coarse)').matches) compartilhar(cb); else baixar(cb); }
@@ -903,9 +922,14 @@ function unitWords(u) {
   return l;
 }
 function isSentPool(pool) { var n = pool.filter(function (p) { return words(p[0]).length >= 4; }).length; return n > pool.length / 2; }
-function buildRound(pool, types, u) {
-  var sh = freshFirst(pool), k = 0, qs = [], wl = null, wk = 0;
-  function next() { var it = sh[k % sh.length]; k++; sawIt(it); return it; }
+function buildRound(pool, types, u, avoid) {
+  var sh = freshFirst(pool), k = 0, qs = [], wl = null, wk = 0; avoid = avoid || {};
+  /* dentro de uma rodada a mesma frase só volta depois de passar por todas as outras */
+  function next() {
+    var it = sh[k % sh.length], t = 0;
+    while (t < sh.length && avoid[String(it[0]).toLowerCase().trim()]) { k++; t++; it = sh[k % sh.length]; }
+    k++; avoid[String(it[0]).toLowerCase().trim()] = 1; sawIt(it); return it;
+  }
   function wlist() { if (!wl) { var w = unitWords(u); wl = w.length >= 4 ? freshFirst(w) : (isSentPool(pool) ? [] : sh.slice()); } return wl; }
   function nextW() { var w = wlist(); if (!w.length) return next(); var it = w[wk % w.length]; wk++; sawIt(it); return it; }
   if (!sh.length) return qs;
@@ -982,7 +1006,7 @@ function stepPhrases(u, s, back) {
   }
   function start() {
     var types = ['tiles', 'gap', 'tiles', 'gap', 'listen', 'tiles', 'write', 'gap', 'listen', 'write'];
-    play(buildRound(sentPool(u), types, u), { rid: u.id + ':frases', title: INFO.frases[0], back: back, again: start, thr: 0.7, fim: function (ok) { if (ok) mark(u, s); } });
+    play(buildRound(sentPool(u), types, u, {}), { rid: u.id + ':frases', title: INFO.frases[0], back: back, again: start, thr: 0.7, fim: function (ok) { if (ok) mark(u, s); } });
   }
   kids.push(h('button', { type: 'button', class: 'primary wide', onclick: start }, ico('lines', 20), done(u, s) ? 'Montar frases de novo' : 'Montar frases'));
   show(INFO.frases[0], back, kids);
@@ -1052,9 +1076,10 @@ function stepReview(u, s, back) {
     l.quiz.forEach(function (q) { qz.push({ t: 'quiz', prompt: q.q, answer: q.a, options: shuffle(q.opts) }); });
     l.erros.forEach(function (e) { fx.push({ t: 'fix', wrong: e.wrong, right: e.right, pt: e.pt, why: e.why, en: e.right }); });
   });
-  var qs = pick(qz, 2).concat(pick(fx, 2)), sp = sentPool(u);
-  qs = qs.concat(buildRound(sp.length ? sp : allPool(u), ['tiles', 'write', 'gap', 'listen', 'tiles', 'gap', 'write'], u));
-  qs = qs.concat(buildRound(allPool(u), ['wpairs', 'wchoose', 'wchoose'], u));
+  var used = {}, fx2 = pick(fx, 2); fx2.forEach(function (x) { used[String(x.right).toLowerCase().trim()] = 1; });
+  var qs = pick(qz, 2).concat(fx2), sp = sentPool(u);
+  qs = qs.concat(buildRound(sp.length ? sp : allPool(u), ['tiles', 'write', 'gap', 'listen', 'tiles', 'gap', 'write'], u, used));
+  qs = qs.concat(buildRound(allPool(u), ['wpairs', 'wchoose', 'wchoose'], u, {}));
   for (var di = 0; di < 2; di++) { var dq = mkDlg(u); if (dq) qs.push(dq); }
   play(shuffle(qs), { rid: u.id + ':revisao', title: INFO.revisao[0], back: back, again: function () { stepReview(u, s, back); }, thr: 0.7, fim: function (ok) { if (ok) mark(u, s); } });
 }
@@ -1177,7 +1202,7 @@ function viewPerfil() {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.value).then(ok, function () { cmsg.replaceChildren(h('div', { class: 'msg warn' }, 'Não consegui copiar sozinho. Segure o dedo no texto, escolha Selecionar tudo e copie.')); });
     else { try { document.execCommand('copy'); ok(); } catch (e) { cmsg.replaceChildren(h('div', { class: 'msg warn' }, 'Selecione o texto e copie.')); } }
   }
-  var bk = S.bk ? 'Última cópia salva: ' + new Date(S.bk).toLocaleDateString('pt-BR') + '.' : 'Você ainda não salvou nenhuma cópia.';
+  var bk = S.bk ? 'Última cópia salva: ' + new Date(S.bk).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '.' : 'Você ainda não salvou nenhuma cópia.';
   show('Meu progresso', '',
     h('div', { class: 'card center' }, ring(tot ? fin / tot : 0, { big: true, color: 'var(--ok-s)', track: 'var(--soft)' }), h('h2', null, fin + ' de ' + tot + ' unidades concluídas'), h('p', { class: 'small', style: 'margin:0' }, doneCount() + ' etapas feitas no total.')),
     h('div', { class: 'stats' }, h('div', { class: 'stat s1' }, h('small', null, 'Pontos'), h('b', null, ico('bolt', 22, true), (S.xp || 0).toLocaleString('pt-BR'))), h('div', { class: 'stat s3' }, h('small', null, 'Sequência'), h('b', null, ico('flame', 22, true), String(streakNow()))), h('div', { class: 'stat s2' }, h('small', null, 'Recorde'), h('b', null, String(Math.max(S.best || 0, streakNow()))))),

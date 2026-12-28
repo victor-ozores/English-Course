@@ -209,8 +209,15 @@ function writeLike(q, c, mode) {
   var listenOnly = mode === 'listen', auto = mode === 'auto', targets = targetsOf(q), lvl = auto ? 1 : 0, sugOn = auto, helped = false, isVerb = /^to [A-Za-z]+$/i.test(q.answer);
   var input = h('textarea', { class: 'xtext', rows: '3', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', placeholder: 'Escreva em inglês', 'aria-label': 'Escreva em inglês' });
   c.box.append(xq(listenOnly ? 'O que você ouviu?' : auto ? 'Autocompletar: escreva em inglês' : isVerb ? 'Escreva o verbo em inglês:' : 'Escreva em inglês:', auto ? 'Digite as primeiras letras e toque na palavra certa.' : isVerb ? 'Pode ser com ou sem “to”.' : ''));
-  if (listenOnly) c.box.append(h('div', { class: 'bigspk' }, h('button', { type: 'button', 'aria-label': 'Ouvir', onclick: function () { speak(q.en); } }, ico('spk', 44)), h('button', { type: 'button', class: 'slow', 'aria-label': 'Ouvir devagar', onclick: function () { speak(q.en, 0.55); } }, ico('spk', 24))));
+  if (listenOnly) {
+    var gh = ghost(92, { c: 'sky', acc: 'phones', mood: 'happy' });
+    c.box.append(h('div', { class: 'listenrow' }, gh, h('div', { class: 'lbtns' },
+      h('button', { type: 'button', class: 'lb1', onclick: function () { hop(gh); speak(q.en); } }, ico('spk', 26), 'Ouvir'),
+      h('button', { type: 'button', class: 'lb2', onclick: function () { hop(gh); speak(q.en, 0.55); } }, emoNode('🐢'), 'Ouvir devagar'))));
+  }
   else c.box.append(scene(q.prompt, { plain: true, seed: q.en }), ctxChip(q));
+  function grow() { input.style.height = 'auto'; input.style.height = Math.max(input.scrollHeight + 4, 0) + 'px'; }
+  input.addEventListener('input', grow); setTimeout(grow, 0);
   var liveEl = h('div', { class: 'wm live', 'aria-live': 'polite' }), capEl = h('div', { class: 'pcap' }), hintEl = h('div', { class: 'patt', 'aria-live': 'polite' }), sugEl = h('div', { class: 'sug' }), note = h('p', { class: 'livehint' });
   var tw = []; targets.forEach(function (t) { words(t).forEach(function (w) { if (tw.indexOf(w) < 0) tw.push(w); }); });
   var HB = ['Dica: tamanho das palavras', 'Mais uma dica: 1ª letra', 'Mais uma dica: última letra', 'Dica: ouvir a frase', 'Ouvir de novo'];
@@ -224,7 +231,7 @@ function writeLike(q, c, mode) {
     hintEl.replaceChildren.apply(hintEl, t.map(function (w) { return h('span', { class: 'pw' }, w); })); hintEl.style.display = t.length ? '' : 'none';
     capEl.textContent = lvl >= 3 ? 'Dica: mostrando a 1ª e a última letra de cada palavra. Cada traço é uma letra que falta.' : lvl === 2 ? 'Dica: mostrando a 1ª letra de cada palavra. Cada traço é uma letra que falta.' : lvl === 1 ? 'Dica: cada grupo de traços é uma palavra e cada traço é uma letra.' : ''; capEl.style.display = lvl >= 1 ? '' : 'none';
     hbtn.textContent = HB[Math.min(lvl, 4)];
-    note.textContent = helped ? 'Com dica, a frase volta no fim da rodada para você treinar de novo.' : 'Enquanto você escreve, a palavra fica verde se estiver certa e vermelha se estiver errada.';
+    note.replaceChildren.apply(note, helped ? [document.createTextNode('Com dica, a frase volta no fim da rodada para você treinar de novo.')] : [h('span', { class: 'lg ok' }, '✓ verde = certa'), h('span', { class: 'lg bad' }, '✗ vermelha = errada')]);
     if (sbtn) sbtn.classList.toggle('on', sugOn);
   }
   function updSug() {
@@ -354,10 +361,10 @@ function bankPt(q, c) {
 QV.gap = function (q, c) {
   var typed = /^[A-Za-z']{2,}$/.test(q.answer) && Math.random() < 0.4;
   if (typed) {
-    var inp = h('input', { type: 'text', class: 'gi', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Palavra que falta', style: 'width:' + Math.max(5.5, q.answer.length * 0.95 + 2) + 'rem' }), line = h('p', { class: 'gapline' });
+    var inp = h('input', { type: 'text', class: 'gi', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Palavra que falta', style: 'width:calc(' + (q.answer.length + 1) + 'ch + 1.6rem)' }), line = h('p', { class: 'gapline' });
     q.ws.forEach(function (w, i) { if (i === q.ix) line.append(q.pre, inp, q.post, ' '); else line.append(w + ' '); });
     c.box.append(xq('Escreva a palavra que falta:'), scene(q.pt, { plain: true, seed: q.en }), line, ctxChip(q));
-    inp.addEventListener('input', function () { c.enable(inp.value.trim().length > 0); });
+    inp.addEventListener('input', function () { c.enable(inp.value.trim().length > 0); inp.style.width = 'calc(' + (Math.max(inp.value.length, q.answer.length) + 1) + 'ch + 1.6rem)'; });
     c.arm(function () {
       var v = inp.value.trim(); if (!v) return; inp.readOnly = true; inp.blur();
       var ok = v.toLowerCase() === q.answer.toLowerCase();
@@ -456,7 +463,7 @@ function speakLike(q, c, hidden) {
   function reveal(free) { if (!shown) { shown = true; if (!free) hinted = true; drawEn(); } }
   function skipFn() { ended = true; c.done(false, [ansLine(q.en), h('div', { class: 'small' }, q.pt)], q.en); }
   function pass(fb) { ended = true; c.done(true, fb, null, tries > 2 || (hidden && hinted)); }
-  c.setSkip('Não posso falar agora');
+  c.setSkip('Não posso falar');
   if (q.ctx) c.box.append(xq('Responda falando:'), scene(q.ctx[1], { spk: true, seed: q.ctx[0] }));
   else c.box.append(xq(hidden ? (q.verb ? 'Diga o verbo em inglês:' : 'Diga em inglês, sem ler:') : 'Fale esta frase:'));
   drawEn();
@@ -525,7 +532,7 @@ function mkDlg(u, avoid) {
 }
 
 /* ===== motor do treino ===== */
-var SKIPL = { speak: 'Não posso falar agora', say: 'Não posso falar agora', listen: 'Não posso ouvir agora' };
+var SKIPL = { speak: 'Não posso falar', say: 'Não posso falar', listen: 'Não posso ouvir' };
 function ansOf(q) {
   if (q.t === 'pairs') return q.items.map(function (i) { return h('div', { class: 'ln' }, h('strong', null, i[0]), ' = ' + i[1]); });
   return ansLine(q.t === 'fix' ? q.right : (q.answer || q.en || ''));
@@ -594,7 +601,7 @@ function play2(qs, o, sv) {
       swap: function (q3) { curQ = q3; check = null; checkB.disabled = true; tools = null; sceneG = null; main.replaceChildren(); QV[q3.t](q3, ctx); },
       done: function (ok, fb, sayEn, soft, opt) {
         if (ans) return; ans = true; opt = opt || {}; checkB.disabled = true; R.q.shift();
-        if (!ok) { cur.retry = true; R.q.splice(Math.min(2, R.q.length), 0, cur); hardAdd(q.en); combo = 0; }
+        if (!ok) { cur.retry = true; cur.wr = (cur.wr || 0) + 1; if (cur.wr <= 2) R.q.splice(Math.min(2, R.q.length), 0, cur); hardAdd(q.en); combo = 0; }
         else {
           combo++;
           if (soft && !cur.soft) { cur.soft = true; cur.retry = true; R.q.push(cur); }
@@ -654,7 +661,7 @@ function play2(qs, o, sv) {
       h('p', { class: 'mut' }, 'Você acertou ' + R.first + ' de ' + R.total + ' de primeira.'), stats,
       h('div', { class: 'msg ' + (good ? 'ok' : 'info') }, o.livre ? 'O que você errou ficou na lista "O que errei".' : ok ? (o.nota || 'Muito bem! A etapa está marcada como feita.') : 'Para concluir, acerte pelo menos ' + Math.ceil((o.thr || 0.7) * R.total) + ' de primeira. Faça outra rodada.'),
       doneCount() > 0 && (!S.bk || Date.now() - S.bk > 2 * 864e5) ? h('div', { class: 'msg warn' }, h('div', null, 'Faz tempo que você não salva uma cópia do progresso.'), h('div', { class: 'actions' }, btn('Salvar cópia agora', function () { exportar(function () { go(o.back); }); }))) : null,
-      h('div', { class: 'actions' }, nx ? btn('Seguir: ' + INFO[nx][0], function () { go(stepHash(CURSTEP.u, nx)); }, 'primary', 'chevR') : null,
+      h('div', { class: 'actions' }, nx ? btn('Seguir: ' + INFO[nx][0], function () { go(stepHash(CURSTEP.u, nx)); }, 'primary') : null,
         btn(ok ? 'Voltar para a unidade' : 'Outra rodada', ok ? function () { go(o.back); } : o.again, nx ? '' : 'primary'), btn(ok ? 'Outra rodada' : 'Voltar', ok ? o.again : function () { go(o.back); }))]);
     idle(m); countUp(xpEl, R.xp, function (v) { return '+' + Math.round(v); }, .3);
     if (good) { sfx('win'); buzz([20, 40, 40]); boom({ origin: { y: .3 }, particleCount: 110, spread: 100 }); } else sfx('ok');
@@ -1380,7 +1387,7 @@ function stepCards(u, s, back) {
       after: function () {
         var out = [], ok = done(u, s), n = nextStep(u);
         if (!ok) out.push(btn('Mais cartas', function () { stepCards(u, s, back); }, 'primary'));
-        else if (n) out.push(btn('Seguir: ' + INFO[n][0], function () { go(stepHash(u, n)); }, 'primary', 'chevR'));
+        else if (n) out.push(btn('Seguir: ' + INFO[n][0], function () { go(stepHash(u, n)); }, 'primary'));
         if (ok) out.push(btn('Rever de novo', go1));
         out.push(btn('Voltar à unidade', function () { go(back); })); return out;
       } });

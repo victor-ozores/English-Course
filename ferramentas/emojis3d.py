@@ -30,7 +30,7 @@ def graphemes(s):
 def codigo(g): return '-'.join('%x' % c for c in g if c != 0xFE0F)
 
 src = open(os.path.join(RAIZ, 'src', 'exer.js'), encoding='utf-8').read()
-codes = sorted({codigo(g) for g in graphemes(src)} | {'%x-20e3' % c for c in list(range(0x30, 0x3A)) + [0x23, 0x2A]} | {'25b6'})
+codes = sorted({codigo(g) for g in graphemes(src)} | {'%x-20e3' % c for c in list(range(0x30, 0x3A)) + [0x23, 0x2A]} | {'25b6', '1f422'})
 print(len(codes), 'emojis distintos')
 
 def baixa(cod):
