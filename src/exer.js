@@ -77,7 +77,7 @@ function ansLine(t) { return h('div', { class: 'ln' }, h('strong', null, t)); }
 
 QV.choose = function (q, c) {
   var en2 = q.dir === 'en2pt';
-  if (!en2) { var im = imgOpts(q); if (im) return imgChoice(q, c, im); }
+  if (!en2 && Math.random() < 0.3) { var im = imgOpts(q); if (im) return imgChoice(q, c, im); }
   else if (bankOk(q) && Math.random() < 0.6) return bankPt(q, c);
   c.box.append(xq(en2 ? 'Selecione o significado correto:' : 'Como se diz em inglês?'));
   c.box.append(en2 ? scene(q.en, { spk: true }) : scene(q.prompt, { plain: true, seed: q.en }), en2 ? document.createDocumentFragment() : ctxChip(q));
@@ -456,10 +456,14 @@ QV.say = function (q, c) { speakLike(q, c, true); };
 /* "Complete a conversa": monta uma pergunta a partir de duas falas seguidas da conversa da unidade */
 function mkDlg(u, avoid) {
   var ls = sec(u, 'dialogo'); if (ls.length < 2) return null;
-  var ix = []; for (var i = 1; i < ls.length; i++) if (words(ls[i][1]).length >= 2) ix.push(i);
+  var ix = [], nw = function (t) { return words(t).length; };
+  for (var i = 1; i < ls.length; i++) if (nw(ls[i][1]) >= 2) ix.push(i);
   if (!ix.length) return null;
-  var k = shuffle(ix)[0], a = ls[k - 1], b = ls[k], opts = [b[1]];
-  shuffle(ls.map(function (r) { return r[1]; }).concat(sentPool(u).map(function (p) { return p[0]; }))).forEach(function (t) { if (opts.length < 3 && t !== b[1] && t !== a[1] && opts.indexOf(t) < 0) opts.push(t); });
+  /* prefere falas curtas (as duas até 8 palavras); se não houver, as mais curtas */
+  var sh = ix.filter(function (j) { return nw(ls[j][1]) <= 8 && nw(ls[j - 1][1]) <= 8; });
+  if (!sh.length) sh = ix.slice().sort(function (x, y) { return nw(ls[x][1]) + nw(ls[x - 1][1]) - nw(ls[y][1]) - nw(ls[y - 1][1]); }).slice(0, 2);
+  var k = shuffle(sh)[0], a = ls[k - 1], b = ls[k], opts = [b[1]], lim = Math.max(8, nw(b[1]) + 2);
+  shuffle(ls.map(function (r) { return r[1]; }).concat(sentPool(u).map(function (p) { return p[0]; }))).forEach(function (t) { if (opts.length < 3 && nw(t) <= lim && t !== b[1] && t !== a[1] && opts.indexOf(t) < 0) opts.push(t); });
   if (opts.length < 2) return null;
   return { t: 'dlg', a: { sp: a[0], en: a[1], pt: a[2] }, b: { sp: b[0], en: b[1], pt: b[2] }, en: b[1], pt: b[2], answer: b[1], options: shuffle(opts) };
 }
@@ -511,8 +515,9 @@ function play2(qs, o, sv) {
     var skipB = h('button', { type: 'button', class: 'xskip', onclick: doSkip }, 'Pular');
     var foot = h('div', { class: 'xfoot' }, h('div', null, skipB, checkB));
     var root = h('div', { class: 'xs' }, h('div', { class: 'xbar' }, close, h('div', { class: 'xprog' + (segs ? ' xs2' : ''), role: 'progressbar', 'aria-label': 'Pergunta ' + (doneN + 1) + ' de ' + R.total, 'aria-valuenow': doneN + 1, 'aria-valuemin': '1', 'aria-valuemax': String(R.total) }, prog), count), main, foot);
+    var panelAt = 0;
     function panel(kind, title, sub, xp, goLabel, onGo) {
-      stopKeys();
+      stopKeys(); panelAt = Date.now();
       foot.style.display = 'none';
       var goB = h('button', { type: 'button', class: 'go', onclick: onGo }, goLabel);
       var badge = h('span', { class: 'badge' }, ico(kind === 'ok' ? 'check' : kind === 'bad' ? 'x' : 'off', 26));
@@ -520,7 +525,7 @@ function play2(qs, o, sv) {
         h('div', { class: 'top2' }, badge, h('div', { class: 'tt' }, h('h3', null, title, xp ? h('span', { class: 'xp' }, ico('bolt', 12, true), '+' + xp) : null), sub ? h('div', { class: 'sub' }, sub) : null)),
         h('div', { class: 'acts' }, goB)));
       root.append(pn);
-      setTimeout(function () { try { goB.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      setTimeout(function () { try { goB.focus({ preventScroll: true }); } catch (e) {} }, 450);
       return pn;
     }
     var ctx = {
@@ -570,7 +575,7 @@ function play2(qs, o, sv) {
       var t = e.target, typing = t && /^(INPUT|TEXTAREA)$/.test(t.tagName), pn = root.querySelector('.xfb');
       if (e.key === 'Enter') {
         if (t && t.tagName === 'BUTTON') return;
-        if (pn) { var g = pn.querySelector('.go'); if (g) { e.preventDefault(); g.click(); } return; }
+        if (pn) { if (e.repeat || Date.now() - panelAt < 500) { e.preventDefault(); return; } var g = pn.querySelector('.go'); if (g) { e.preventDefault(); g.click(); } return; }
         if (!checkB.disabled && check && !ans) { e.preventDefault(); check(); }
         return;
       }
@@ -1195,6 +1200,11 @@ extra|➕
 opportunity|🚪
 sports practice|⚽
 it's like|👯`.split('\n').forEach(function (l) { var i = l.indexOf('|'); if (i > 0) EMOY[l.slice(0, i)] = l.slice(i + 1); });
+/* quantas figuras tem o texto (1 = figura sozinha; 2 ou mais = cena com personagem) */
+function nPict(t) {
+  try { if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(t)).length; } catch (e) {}
+  return [...String(t).replace(/\uFE0F|\u200D/g, '')].length;
+}
 function cardEmo(en) {
   var k = String(en || '').toLowerCase().replace(/^(a|an|the) /, '').trim(), k2 = k.replace(/^to /, '');
   var e = emoKey(en); if (e) return EMO[e];
@@ -1242,7 +1252,9 @@ function runCards(list, o) {
     if (!queue.length) return finish();
     var c = queue[0], revealed = false, tries = 0, busy = false, live = false, rec = null, key = c.u + '|' + c.en;
     var img = cardEmo(c.en), kind = c.verb ? 'verbo' : c.cat === 'expressoes' ? 'expressão' : c.cat ? 'palavra' : /\s/.test(c.en) && words(c.en).length > 1 ? 'expressão' : 'palavra';
-    var imgEl = h('div', { class: 'fimg' + (img ? '' : ' noimg') }, img ? h('span', { 'aria-hidden': 'true' }, img) : mascot(86, 'think'));
+    var multi = img && nPict(img) > 1;
+    var imgEl = multi ? h('div', { class: 'fimg duo' }, castFor(c.en, 78, 'happy'), h('span', { class: 'fbub', 'aria-hidden': 'true' }, img))
+      : h('div', { class: 'fimg' + (img ? '' : ' noimg') }, img ? h('span', { 'aria-hidden': 'true' }, img) : mascot(86, 'think'));
     var enEl = h('div', { class: 'fen' }), msg = h('div', { class: 'fmsg' }), ctl = h('div', { class: 'fctl' });
     var cardEl = h('div', { class: 'fcard' + (dirIn && !reduced() ? ' in' + dirIn : '') }, imgEl, h('div', { class: 'fkind' }, kind), h('div', { class: 'fpt' }, c.pt), enEl);
     function hidden() { return c.en.replace(/[A-Za-z0-9']/g, '_').split(' ').join('  ').replace(/_/g, '_ ').trim(); }
@@ -1260,11 +1272,13 @@ function runCards(list, o) {
     }
     function reveal(good) {
       if (revealed) return; revealed = true; if (rec) { try { rec.stop(); } catch (e) {} }
-      var ens = [h('div', { class: 'ens' }, c.en, h('button', { type: 'button', class: 'fsp', 'aria-label': 'Ouvir', onclick: function () { speak(c.en); } }, ico('spk', 22)))];
+      var enTap = sentEl(c.en);
+      enTap.addEventListener('click', function (e) { var w = e.target.closest && e.target.closest('.w'); if (w && !tipEl) tipOn(w, c.pt); });
+      var ens = [h('div', { class: 'ens' }, enTap, h('button', { type: 'button', class: 'fsp', 'aria-label': 'Ouvir', onclick: function () { speak(c.en); } }, ico('spk', 22)))];
       if (c.past) ens.push(h('div', { class: 'past' }, 'passado: ', h('b', null, c.past)));
       var ex = exampleFor(c); if (ex) ens.push(h('div', { class: 'fex' }, sentEl(ex[0]), h('span', { class: 'fexp' }, ex[1])));
       enEl.replaceChildren.apply(enEl, ens); cardEl.classList.add(good ? 'good' : 'shown'); speak(c.en);
-      if (good) { ctl.replaceChildren(); return; }
+      if (good) { ctl.replaceChildren(btn('Continuar', function () { leave(true); }, 'primary', 'chevR')); msg.replaceChildren(h('div', { class: 'msg ok' }, 'Isso! Toque na palavra para ver a tradução.')); return; }
       ctl.replaceChildren(btn('Rever depois', function () { leave(false); }, '', 'redo'), btn('Já sei', function () { leave(true); }, 'primary', 'check'));
       msg.replaceChildren(h('div', { class: 'small fhint' }, 'Dica: arraste a carta para a direita (já sei) ou para a esquerda (rever).'));
     }
@@ -1278,7 +1292,7 @@ function runCards(list, o) {
         tries++;
         var alt = []; try { alt = accepted([c.en, c.pt]); } catch (e) {}
         var r = bestCheck({ en: c.en, alts: alt }, alts, fopt({ lax: c.verb ? ['to'] : [] }));
-        if (r.ok) { cardEl.classList.add('good'); msg.replaceChildren(h('div', { class: 'msg ok' }, 'Isso! 🎉')); reveal(true); sfx('ok'); setTimeout(function () { leave(true); }, 1100); return; }
+        if (r.ok) { cardEl.classList.add('good'); reveal(true); sfx('ok'); return; }
         msg.replaceChildren(h('div', { class: 'msg bad' }, tries >= 2 ? 'O microfone erra bastante. Veja a resposta e marque se você falou certo.' : 'Não reconheci. Fale devagar e perto do celular, ou toque em "Ver resposta".'));
       }, [c.en], function () { if (live) micB.replaceChildren(ico('stop', 22), 'Pode falar!'); });
     }
@@ -1311,6 +1325,6 @@ function stepCards(u, s, back) {
   var d = deckOf(u, s), need = deckNeed(d), known = d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length, fin = done(u, s);
   var intro = card(h('div', { style: 'display:flex;justify-content:center' }, mascot(84, 'happy')), h('h2', { style: 'text-align:center' }, d.length + (s === 'verbos' ? ' verbos' : s === 'expressoes' ? ' expressões' : ' palavras')),
     h('p', { class: 'mut', style: 'text-align:center' }, 'Veja a figura, diga em voz alta (o microfone é opcional) e marque se já sabe. ' + (d.length <= 12 ? 'São poucas: vêm todas de uma vez.' : 'Vêm 10 de cada vez, na ordem do livro.')),
-    h('div', { class: 'barlab' }, h('span', null, known + ' sabidas. Para concluir: ' + need)), bar(Math.min(known, need), need, fin));
+    h('div', { class: 'barlab' }, h('span', null, 'Você já sabe ' + known + ' de ' + d.length + '. Para concluir, marque "Já sei" em ' + need + '.')), bar(Math.min(known, need), need, fin));
   show(INFO[s][0], back, noteBox(u, s), intro, h('button', { type: 'button', class: 'primary wide', onclick: go1 }, ico('cards', 20), fin ? 'Rever as cartas' : known ? 'Continuar as cartas' : 'Começar as cartas'));
 }
