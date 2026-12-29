@@ -496,7 +496,7 @@ function verbItem(u, v) {
 
 /* ===== estado e salvamento ===== */
 var SK = 'estudo_v1', NOSTORE = false, S;
-function fresh() { return { v: 1, prog: {}, dif: {}, cal: {}, bk: 0, sn: 0, seen: {}, said: {}, cards: {}, round: null, xp: 0, streak: 0, best: 0, last: '', today: null, cfg: { vel: 0.85, livro: BOOKS[0] ? BOOKS[0].id : '', som: true, vol: 0.5, toque: false, vib: true, tema: 'escuro', fonte: 'm', livre: false } }; }
+function fresh() { return { v: 1, prog: {}, dif: {}, cal: {}, bk: 0, sn: 0, seen: {}, said: {}, cards: {}, intro: {}, round: null, xp: 0, streak: 0, best: 0, last: '', today: null, cfg: { vel: 0.85, livro: BOOKS[0] ? BOOKS[0].id : '', som: true, vol: 0.5, toque: false, vib: true, tema: 'escuro', fonte: 'm', livre: false } }; }
 function clean(o, local) {
   var f = fresh();
   if (!o || o.v !== 1 || typeof o.prog !== 'object' || !o.prog) return null;
@@ -507,6 +507,7 @@ function clean(o, local) {
   });
   if (o.dif && typeof o.dif === 'object') Object.keys(o.dif).forEach(function (k) { var n = +o.dif[k]; if (n > 0) f.dif[k] = Math.min(n, 9); });
   f.bk = +o.bk || 0;
+  if (o.intro && typeof o.intro === 'object') Object.keys(o.intro).slice(0, 200).forEach(function (k) { if (o.intro[k] && k.length < 60) f.intro[k] = 1; });
   if (o.said && typeof o.said === 'object') {
     var cnt = 0;
     Object.keys(o.said).slice(0, 300).forEach(function (k) {
@@ -738,20 +739,6 @@ function say(text, label) { return h('button', { type: 'button', onclick: functi
 function slow(text) { return btn('Ouvir devagar', function () { speak(text, 0.55); }); }
 function enc(id) { return encodeURIComponent(id); }
 function book() { return BOOKS.filter(function (b) { return b.id === S.cfg.livro; })[0] || BOOKS[0]; }
-function teacher(t) {
-  if (!t) return null;
-  var raw = String(t), cut = -1, m = /[.!?](\s|$)/g, r;
-  while ((r = m.exec(raw))) { if (r.index >= 60) { cut = r.index + 1; break; } }
-  var long = raw.length > 190 && cut > 0 && cut < raw.length - 40, head = long ? raw.slice(0, cut) : raw, rest = long ? raw.slice(cut).trim() : '';
-  var tx = h('div', { class: 'tx' }, h('b', { class: 'k' }, 'Professor'), rich(head)), more = null;
-  if (long) {
-    var extra = rich(rest, 'div'); extra.style.display = 'none'; extra.className = 'more';
-    var bt = h('button', { type: 'button', class: 'tmore' }, 'Ver mais');
-    bt.onclick = function () { var open = extra.style.display === 'none'; extra.style.display = open ? '' : 'none'; bt.textContent = open ? 'Ver menos' : 'Ver mais'; };
-    tx.append(extra, bt);
-  }
-  return h('div', { class: 'note' }, h('span', { class: 'av' }, ico('cap', 20)), tx);
-}
 /* ===== etapas ===== */
 var INFO = {
   verbos: ['Verbos', 'Cartas com figura: os verbos do módulo.', 'Estes são os verbos deste módulo. Veja a figura, diga o verbo e marque se já sabe.', 'bolt'],
@@ -903,7 +890,7 @@ function viewUnit(u) {
   show(uLabel(u), '#',
     h('div', { class: 'card' }, sceneImg(u), h('div', { class: 'uhead' }, m, h('div', { style: 'min-width:0' }, h('span', { class: 'tag' + (u.tipo === 'gramatica' ? ' g' : '') }, uLabel(u)), h('h2', { style: 'margin:8px 0 0' }, u.titulo))),
       resumo, h('p', { class: 'small', style: 'margin:10px 0 0' }, p[0] === p[1] ? 'Unidade concluída! Siga para a próxima.' : p[0] + ' de ' + p[1] + ' etapas, na ordem do livro.'), bar(p[0], p[1], p[0] === p[1])),
-    path, u.dica ? teacher(u.dica) : null);
+    path, h('div', { class: 'actions' }, btn('Ver a abertura do módulo', function () { go('#u/' + enc(u.id) + '/aula'); }, '', 'chat2')));
   idle(m);
 }
 
@@ -913,7 +900,11 @@ function viewStep(u, s) {
   if (!unitOpen(u) || !fn || stepsOf(u).indexOf(s) < 0 || !stepOpen(u, s)) return go(back);
   CURSTEP = { u: u, s: s }; fn(u, s, back);
 }
-function noteBox(u, s) { return teacher(u.notas[s] || INFO[s][2]); }
+function noteBox(u, s) {
+  /* só a dica específica do módulo, como balão do fantasminha (nada de caixa de professor) */
+  var t = u.notas[s]; if (!t) return null;
+  return h('div', { class: 'hnote' }, mascot(40, 'happy'), h('div', { class: 'hbub' }, rich(t)));
+}
 function rowBtn(en, pt, extra, exm) {
   return h('button', { type: 'button', class: 'row', onclick: function () { speak(exm || en); } },
     h('span', { class: 'a' }, h('b', null, en + (extra ? '  →  ' + extra : '')), h('span', null, pt), exm ? h('i', null, exm) : null), h('span', { class: 'sp' }, ico('spk')));
@@ -989,7 +980,8 @@ function splitBubbles(text) {
   });
   return fin;
 }
-function storyBeats(u) {
+function storyBeats(u, mode) {
+  mode = mode || 'all';
   var B = [], names = null, turn = 0;
   /* texto com exemplos {{en|pt}}: a explicação vira balão do fantasma e cada exemplo vira uma fala; devolve a lista */
   function narrate(text, dialog) {
@@ -1011,9 +1003,11 @@ function storyBeats(u) {
   }
   /* poucas falas por vez: no máximo n balões de explicação e m exemplos */
   function lim(a, n, m) { var sn = 0, cn = 0; return a.filter(function (b) { if (b.t === 'say') return ++sn <= n; return ++cn <= m; }); }
-  var first = lim(narrate(u.porque, false), 2, 2);
-  first.forEach(function (b) { B.push(b); });
-  if (u.historia) { turn = 0; narrate(u.historia, true).slice(0, 10).forEach(function (b) { B.push(b); }); }
+  if (mode !== 'lessons') {
+    lim(narrate(u.porque, false), 2, 2).forEach(function (b) { B.push(b); });
+    if (u.historia) { turn = 0; narrate(u.historia, true).slice(0, 10).forEach(function (b) { B.push(b); }); }
+  }
+  if (mode === 'intro') return B;
   u.lessons.forEach(function (l, li) {
     B.push({ t: 'title', kind: KIND[l.kind] || 'Regra', x: l.titulo, first: li === 0 });
     lim(narrate(l.gancho, false), 1, 0).forEach(function (b) { B.push(b); });
@@ -1056,71 +1050,12 @@ function storyNode(b, last) {
   return null;
 }
 function stepRules(u, s, back) {
-  var beats = storyBeats(u), i = 0, busy = false, needAns = false, fin = false, lockUntil = 0, lastY = window.scrollY || 0;
-  var list = h('div', { class: 'story' }), prog = bar(0, beats.length), cnt = h('span', { class: 'scnt' }, '');
-  var cont = h('button', { type: 'button', class: 'scont' }, h('span', null, 'Continuar'), ico('chevR', 18));
-  function paint() { prog.firstChild.style.width = Math.round(100 * Math.min(i, beats.length) / Math.max(1, beats.length)) + '%'; }
-  function typing() { return h('div', { class: 'sb l typing' }, h('span', { class: 'sav' }, mascot(38, 'think')), h('div', { class: 'bub2' }, h('i'), h('i'), h('i'))); }
-  function goOn() { lockUntil = Date.now() + 1000; setTimeout(function () { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduced() ? 'auto' : 'smooth' }); }, 30); }
-  function addQuiz(b) {
-    var q = b.q, box = h('div', { class: 'squiz in' }, h('div', { class: 'sik' }, 'Teste rápido'), h('div', { class: 'sqq' }, rich(q.q))), opts = h('div', { class: 'sopts' }), res = h('div');
-    needAns = true; cont.style.display = 'none';
-    shuffle(q.opts).forEach(function (o) {
-      var bt = h('button', { type: 'button', class: 'sopt' }, o);
-      bt.onclick = function () {
-        var ok = o === q.a; [].forEach.call(opts.children, function (x) { x.disabled = true; if (x.textContent === q.a) x.classList.add('right'); });
-        if (!ok) bt.classList.add('wrong');
-        res.replaceChildren(h('div', { class: 'msg ' + (ok ? 'ok' : 'bad'), style: 'margin:.5rem 0 0' }, ok ? 'Isso! ' : 'Quase. O certo é: ' + q.a)); sfx(ok ? 'ok' : 'bad'); speak(String(q.q).replace(/___/g, q.a).replace(/^[^:]*:\s*/, ''));
-        needAns = false; cont.style.display = ''; cont.disabled = false; goOn();
-      };
-      opts.append(bt);
-    });
-    box.append(opts, res); list.append(box);
-  }
-  function show1(b) {
-    if (b.t === 'quiz') { addQuiz(b); return; }
-    var n = storyNode(b); if (n) { n.classList.add('in'); list.append(n); }
-  }
-  function next(fast) {
-    if (busy || needAns || fin) return;
-    if (i >= beats.length) { end(); return; }
-    var grp = [beats[i++]];
-    while (grp.length < 3 && beats[i] && beats[i].t !== 'quiz') {
-      var a = grp[grp.length - 1], b2 = beats[i], ok = false;
-      if (a.t === 'title') ok = b2.t !== 'chat' || true;
-      else if (a.t === 'idea') ok = b2.t === 'formula';
-      else if (a.t === 'formula') ok = b2.t === 'chat' && b2.seed === 'prof';
-      else if (a.t === 'chat' && a.seed === 'prof') ok = b2.t === 'chat' && b2.seed === 'prof' && grp.length < 2;
-      else if (a.t === 'say') ok = b2.t === 'say' && (a.x + b2.x).length < 230;
-      if (!ok) break; grp.push(beats[i++]);
-    }
-    var needType = !fast && !reduced() && (grp[0].t === 'say' || grp[0].t === 'chat');
-    busy = true; cont.disabled = true;
-    var tp = null; if (needType) { tp = typing(); tp.classList.add('in'); list.append(tp); goOn(); }
-    setTimeout(function () {
-      if (tp) tp.remove();
-      grp.forEach(show1); busy = false; if (!needAns) cont.disabled = false; paint();
-      if (i >= beats.length) { cont.firstChild.textContent = 'Terminar'; }
-      goOn();
-    }, needType ? 650 : 0);
-  }
-  function end() {
-    fin = true; cont.remove();
-    var fim = h('div', { class: 'sfim in' }, mascot(86, 'cheer'), h('h2', null, 'Entendeu? Agora é praticar!'), h('p', { class: 'small' }, 'As próximas etapas usam exatamente isso.'),
-      h('div', { class: 'actions stack' }, btn(done(u, s) ? 'Seguir' : 'Concluir as regras', function () { finish(u, s); }, 'primary'), btn('Ver a conversa de novo', function () { stepRules(u, s, back); })));
-    list.append(fim); prog.firstChild.style.width = '100%'; setTimeout(function () { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduced() ? 'auto' : 'smooth' }); }, 30);
-  }
-  cont.onclick = function () { next(true); };
-  function onScroll() {
-    if (!document.body.contains(list)) { window.removeEventListener('scroll', onScroll); return; }
-    var y = window.scrollY || 0, down = y > lastY + 4; lastY = y;
-    if (!down || Date.now() < lockUntil || busy || needAns || fin) return;
-    if (window.innerHeight + y >= document.documentElement.scrollHeight - 170) next(false);
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  show(INFO.regras[0], back, h('div', { class: 'sprog' }, prog, h('span', { class: 'small' }, 'Role ou toque em Continuar')), list, h('div', { class: 'sfoot' }, cont));
-  if (!beats.length) { end(); return; }
-  next(true); setTimeout(function () { next(false); }, 250);
+  var seen = S.intro && S.intro[u.id];
+  runStory({ title: INFO.regras[0], back: back, beats: storyBeats(u, seen ? 'lessons' : 'all'),
+    end: function () {
+      return h('div', { class: 'sfim' }, mascot(86, 'cheer'), h('h2', null, 'Entendeu? Agora é praticar!'), h('p', { class: 'small' }, 'As próximas etapas usam exatamente isso.'),
+        h('div', { class: 'actions stack' }, btn(done(u, s) ? 'Seguir' : 'Concluir as regras', function () { finish(u, s); }, 'primary'), btn('Ver a conversa de novo', function () { stepRules(u, s, back); })));
+    } });
 }
 
 /* frases */
@@ -1378,7 +1313,7 @@ function creditsCard() {
 function route() {
   quiet();
   var p = (location.hash || '#').slice(1).split('/');
-  if (p[0] === 'u') { var u = UNITS[decodeURIComponent(p[1] || '')]; if (u) return p[2] ? viewStep(u, p[2]) : viewUnit(u); }
+  if (p[0] === 'u') { var u = UNITS[decodeURIComponent(p[1] || '')]; if (u) { if (p[2] === 'aula') return viewAula(u); if (!p[2] && autoIntro(u)) return viewAula(u); return p[2] ? viewStep(u, p[2]) : viewUnit(u); } }
   if (p[0] === 'p') return viewPerfil();
   if (p[0] === 'e') return viewErrei();
   viewHome();
@@ -1452,5 +1387,5 @@ if (window.__CIFRADO && !window.__DADOS) {
   var guardada = null; try { guardada = localStorage.getItem('estudo_k'); } catch (e) {}
   if (guardada) abrir(guardada).catch(function () { trava(); }); else trava();
 } else start();
-if (/[?&]dbg/.test(location.search)) window.__dbg = { storyBeats: storyBeats, cardEmo: cardEmo, ptSegs: ptSegs, imgOpts: imgOpts, emoNode: emoNode, SCEN: SCEN, picOf: picOf, runCards: runCards, deckOf: deckOf, catPlan: catPlan, stepsOf: stepsOf, stepOpen: stepOpen, unitOpen: unitOpen, nextStep: nextStep, cardEmo: cardEmo, unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { askFor: askFor, askTypesFor: askTypesFor, lessonPoolOf: lessonPoolOf, lessonItems: lessonItems, introBeats: introBeats, storyBeats: storyBeats, cardEmo: cardEmo, ptSegs: ptSegs, imgOpts: imgOpts, emoNode: emoNode, SCEN: SCEN, picOf: picOf, runCards: runCards, deckOf: deckOf, catPlan: catPlan, stepsOf: stepsOf, stepOpen: stepOpen, unitOpen: unitOpen, nextStep: nextStep, cardEmo: cardEmo, unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
 })();

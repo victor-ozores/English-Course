@@ -78,7 +78,7 @@ def pagina(dados_js, base=''):
     html = ler('src', 'index.html').replace('{{BASE}}', base)
     res = (html.replace('{{CSS}}', css)
                 .replace('{{DADOS}}', dados_js)
-                .replace('{{JS}}', '\n;'.join([ler('vendor', 'motion.js'), ler('vendor', 'confetti.js'), ler('src', 'fala.js'), ler('src', 'app.js').replace('/*EXER*/', ler('src', 'exer.js'))]).replace('</script', '<\\/script')))
+                .replace('{{JS}}', '\n;'.join([ler('vendor', 'motion.js'), ler('vendor', 'confetti.js'), ler('src', 'fala.js'), ler('src', 'app.js').replace('/*EXER*/', ler('src', 'exer.js') + '\n' + ler('src', 'aula.js'))]).replace('</script', '<\\/script')))
     return res.replace('{{IMGBASE}}', 'docs/img/p/' if base else 'img/p/')
 
 

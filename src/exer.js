@@ -1380,21 +1380,3 @@ function runCards(list, o) {
   }
   render();
 }
-function stepCards(u, s, back) {
-  function go1() {
-    var list = nextDeck(u, s);
-    runCards(list, { title: INFO[s][0], back: back, onEnd: function () { if (cardsEnough(u, s) && !done(u, s)) mark(u, s); },
-      after: function () {
-        var out = [], ok = done(u, s), n = nextStep(u);
-        if (!ok) out.push(btn('Mais cartas', function () { stepCards(u, s, back); }, 'primary'));
-        else if (n) out.push(btn('Seguir: ' + INFO[n][0], function () { go(stepHash(u, n)); }, 'primary'));
-        if (ok) out.push(btn('Rever de novo', go1));
-        out.push(btn('Voltar à unidade', function () { go(back); })); return out;
-      } });
-  }
-  var d = deckOf(u, s), need = deckNeed(d), known = d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length, fin = done(u, s);
-  var intro = card(h('div', { style: 'display:flex;justify-content:center' }, mascot(84, 'happy')), h('h2', { style: 'text-align:center' }, d.length + (s === 'verbos' ? ' verbos' : s === 'expressoes' ? ' expressões' : ' palavras')),
-    h('p', { class: 'mut', style: 'text-align:center' }, (d.length <= 12 ? 'Poucas cartas: vêm todas de uma vez.' : 'Vêm 10 de cada vez, na ordem do livro.')),
-    h('div', { class: 'barlab' }, h('span', null, 'Você já sabe ' + known + ' de ' + d.length + '. Para concluir, marque "Já sei" em ' + need + '.')), bar(Math.min(known, need), need, fin));
-  show(INFO[s][0], back, noteBox(u, s), intro, h('button', { type: 'button', class: 'primary wide', onclick: go1 }, ico('cards', 20), fin ? 'Rever as cartas' : known ? 'Continuar as cartas' : 'Começar as cartas'));
-}
