@@ -44,11 +44,19 @@ function wordNode(c) {
   var pic = bigPic(c);
   var n = h('div', { class: 'sword in' }, h('div', { class: 'swk' }, kind), pic,
     h('div', { class: 'swrow' }, h('div', { class: 'swen' }, sentEl(c.en)), sp, slow),
+    h('div', { class: 'swlab' }, 'significa'),
     h('div', { class: 'swpt' }, ptEl(c.pt, c.en, { whole: true })),
-    c.past ? h('button', { type: 'button', class: 'swpast', onclick: function () { speak(c.past); } }, 'passado: ', h('b', null, c.past), ico('spk', 16)) : null,
+    c.past ? h('button', { type: 'button', class: 'swpast', onclick: function () { speak(c.past); } }, 'no passado: ', h('b', null, c.past), ico('spk', 16)) : null,
     ex ? h('div', { class: 'swex' }, h('div', { class: 'swex1' }, sentEl(ex[0])), h('div', { class: 'swex2' }, ptEl(ex[1], ex[0]))) : null);
   setTimeout(function () { if (n.isConnected) { speak(c.en); hop(pic); } }, 450);
   return n;
+}
+function overviewNode(b) {
+  var box = h('div', { class: 'sover in' }, h('div', { class: 'sik' }, b.title)), g = h('div', { class: 'sovg' });
+  b.items.forEach(function (c, i) {
+    g.append(h('button', { type: 'button', class: 'sovi', style: 'animation-delay:' + (i * 0.15) + 's', onclick: function () { speak(c.en); } }, smallPic(c) || castFor(c.en, 40, 'happy'), h('span', { class: 'sovw' }, c.en)));
+  });
+  box.append(g); return box;
 }
 function chipsNode(b) {
   var box = h('div', { class: 'schipsbox in' }, h('div', { class: 'sik' }, b.title || 'No caminho de hoje'), h('div', { class: 'schips2' }));
@@ -64,25 +72,23 @@ function partNode(b) {
 
 /* ---------- motor ---------- */
 function runStory(o) {
-  var beats = o.beats, i = 0, busy = false, needAns = false, fin = false, lockUntil = 0, lastY = window.scrollY || 0, timer = null, paused = false, streak = 0;
-  var list = h('div', { class: 'story' }), prog = bar(0, 1), lab = h('span', { class: 'small' }, o.sub || 'Role ou toque em Continuar');
+  var beats = o.beats, i = 0, busy = false, needAns = false, fin = false, streak = 0;
+  var list = h('div', { class: 'story' }), prog = bar(0, 1), lab = h('span', { class: 'small' }, o.sub || 'Toque em Continuar quando quiser');
   var cont = h('button', { type: 'button', class: 'scont' }, h('span', null, 'Continuar'), ico('chevR', 18));
-  var pbtn = o.auto ? h('button', { type: 'button', class: 'spause' }, 'Pausar') : null;
   var ctx = {
     beats: beats,
     insertNext: function (bs) { beats.splice.apply(beats, [i, 0].concat(bs)); paint(); },
     insertBefore: function (mark, bs) { var k = beats.indexOf(mark); if (k < 0) k = i; beats.splice.apply(beats, [k, 0].concat(bs)); paint(); },
     append: function (bs) { [].push.apply(beats, bs); paint(); },
     clear: function () { list.replaceChildren(); window.scrollTo(0, 0); },
+    chain: false,
     add: function (n) { list.append(n); }
   };
   function paint() { prog.firstChild.style.width = Math.round(100 * Math.min(i, beats.length) / Math.max(1, beats.length)) + '%'; }
   function typing() { return h('div', { class: 'sb l typing in' }, h('span', { class: 'sav' }, mascot(38, 'think')), h('div', { class: 'bub2' }, h('i'), h('i'), h('i'))); }
-  function goOn() { lockUntil = Date.now() + 1000; setTimeout(function () { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduced() ? 'auto' : 'smooth' }); }, 30); }
-  function delayOf(grp) { var n = 600; grp.forEach(function (b) { n += b.t === 'say' ? 700 + String(b.x || '').length * 34 : b.t === 'chat' ? 1700 : b.t === 'hero' ? 2400 : b.t === 'chips' ? 2600 : 800; }); return Math.min(5200, n); }
-  function sched(ms) { clearTimeout(timer); if (o.auto && !paused && !needAns && !fin) timer = setTimeout(function () { next(false); }, ms); }
-  function block() { needAns = true; cont.style.display = 'none'; clearTimeout(timer); }
-  function unblock() { needAns = false; cont.style.display = ''; cont.disabled = false; goOn(); sched(1300); }
+  function goOn() { setTimeout(function () { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduced() ? 'auto' : 'smooth' }); }, 30); }
+  function block() { needAns = true; cont.style.display = 'none'; }
+  function unblock() { needAns = false; cont.style.display = ''; cont.disabled = false; goOn(); }
   var GOOD = ['Isso aí!', 'Perfeito!', 'Mandou bem!', 'Exato!', 'É isso!', 'Muito bem!'];
   function addAsk(b) {
     var gh = mascot(44, 'think'), res = h('div', { class: 'sres' }), opts = h('div', { class: 'sopts' + (b.grid ? ' grid' : '') }), n = 0;
@@ -117,17 +123,17 @@ function runStory(o) {
     if (b.cta) cont.firstChild.textContent = b.cta;
     if (b.t === 'quiz') return askFromQuiz(b);
     if (b.t === 'ask') return addAsk(b);
-    if (b.t === 'fn') { n = b.fn(ctx); if (n) list.append(n); return; }
+    if (b.t === 'fn') { n = b.fn(ctx); if (n) { n.classList.add('in'); list.append(n); } return; }
     if (b.t === 'part') { if (b.clear) ctx.clear(); list.append(partNode(b)); return; }
     if (b.t === 'hero') n = heroNode(b);
     else if (b.t === 'word') n = wordNode(b.c);
     else if (b.t === 'chips') n = chipsNode(b);
+    else if (b.t === 'overview') n = overviewNode(b);
     else n = storyNode(b);
-    if (n) { n.classList.add('in'); list.append(n); }
+    if (n) { n.classList.add('in'); list.append(n); if (b.speak && b.en) setTimeout(function () { if (n.isConnected) speak(b.en); }, 350); }
   }
   function next(fast) {
     if (busy || needAns || fin) return;
-    clearTimeout(timer);
     if (i >= beats.length) { end(); return; }
     var grp = [beats[i++]];
     var plain = { say: 1, title: 1, idea: 1, formula: 1, chat: 1 };
@@ -137,10 +143,10 @@ function runStory(o) {
       else if (a.t === 'idea') ok = b2.t === 'formula';
       else if (a.t === 'formula') ok = b2.t === 'chat' && b2.seed === 'prof';
       else if (a.t === 'chat' && a.seed === 'prof') ok = b2.t === 'chat' && b2.seed === 'prof' && grp.length < 2;
-      else if (a.t === 'say') ok = b2.t === 'say' && (a.x + b2.x).length < 230;
+      else if (a.t === 'say') ok = b2.t === 'say' && grp.length < 2 && (a.x + b2.x).length < 170;
       if (!ok) break; grp.push(beats[i++]);
     }
-    var needType = !fast && !reduced() && (grp[0].t === 'say' || grp[0].t === 'chat');
+    var needType = !fast && !reduced() && (grp[0].t === 'say' || (grp[0].t === 'chat' && !grp[0].speak));
     busy = true; cont.disabled = true;
     var tp = null; if (needType) { tp = typing(); list.append(tp); goOn(); }
     setTimeout(function () {
@@ -148,53 +154,40 @@ function runStory(o) {
       cont.firstChild.textContent = 'Continuar';
       grp.forEach(show1); busy = false; if (!needAns) cont.disabled = false; paint();
       if (i >= beats.length && !grp.some(function (x) { return x.cta; })) cont.firstChild.textContent = o.last || 'Terminar';
-      goOn(); sched(delayOf(grp));
-    }, needType ? 650 : 0);
+      goOn();
+      if (ctx.chain) { ctx.chain = false; next(true); }
+    }, needType ? 520 : 0);
   }
   function end() {
-    fin = true; cont.remove(); clearTimeout(timer); if (pbtn) pbtn.remove();
+    fin = true; cont.remove();
     var fim = o.end ? o.end(ctx) : null;
     if (fim) { fim.classList.add('in'); list.append(fim); }
     prog.firstChild.style.width = '100%';
     setTimeout(function () { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reduced() ? 'auto' : 'smooth' }); }, 30);
   }
   cont.onclick = function () { next(true); };
-  if (pbtn) pbtn.onclick = function () { paused = !paused; pbtn.textContent = paused ? 'Seguir' : 'Pausar'; if (paused) clearTimeout(timer); else sched(300); };
-  function onScroll() {
-    if (!document.body.contains(list)) { window.removeEventListener('scroll', onScroll); clearTimeout(timer); return; }
-    var y = window.scrollY || 0, down = y > lastY + 4; lastY = y;
-    if (!down || Date.now() < lockUntil || busy || needAns || fin || o.auto) return;
-    if (window.innerHeight + y >= document.documentElement.scrollHeight - 170) next(false);
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  show(o.title, o.back, h('div', { class: 'sprog' }, prog, h('div', { class: 'srow' }, lab, pbtn)), list, h('div', { class: 'sfoot' }, cont));
+  show(o.title, o.back, h('div', { class: 'sprog' }, prog, h('div', { class: 'srow' }, lab)), list, h('div', { class: 'sfoot' }, cont));
   if (!beats.length) { end(); return; }
-  next(true); if (!o.auto) setTimeout(function () { next(false); }, 250);
+  next(true);
 }
 
-/* ---------- abertura do módulo ---------- */
+/* ---------- abertura do módulo (curta, no ritmo da pessoa) ---------- */
+function dlgOf(u) { return sec(u, 'dialogo').filter(function (r) { return r[1] && r[2]; }); }
+function isMe(w) { return /^(voc[eê]|you)$/i.test(w); }
+function dlgBeat(r, hide) { return { t: 'chat', en: r[1], pt: r[2], side: isMe(r[0]) ? 'r' : 'l', seed: isMe(r[0]) ? 'voce-' + r[0] : r[0], name: r[0], speak: true, hidePt: !!hide }; }
 function introBeats(u) {
-  var B = [{ t: 'hero', u: u }], isG = u.tipo === 'gramatica';
+  var B = [{ t: 'hero', u: u, cta: 'Começar' }], isG = u.tipo === 'gramatica';
   function sayT(t) { splitBubbles(t).forEach(function (x) { B.push({ t: 'say', x: x }); }); }
   if (u.objetivo) sayT(u.objetivo);
   if (u.cena) sayT('Imagine a cena: ' + u.cena.charAt(0).toLowerCase() + u.cena.slice(1));
   if (isG || u.porque || u.historia) storyBeats(u, 'intro').forEach(function (b) { B.push(b); });
-  var aq = uniq(sec(u, 'aquecimento').filter(function (p) { return p[0] && p[1]; })).slice(0, isG ? 6 : 9);
-  if (aq.length >= 3) {
-    B.push({ t: 'say', x: 'Ouça a conversa. Toque em uma frase para ver a tradução.' });
-    var sa = u.id + 'a', sb = u.id + 'b', grp = [];
-    aq.forEach(function (p, k) {
-      B.push({ t: 'chat', en: p[0], pt: p[1], side: k % 2 ? 'r' : 'l', seed: k % 2 ? sb : sa });
-      grp.push(p);
-      if (grp.length === 3 || (k === aq.length - 1 && grp.length >= 2)) {
-        var tgt = grp[(k + grp.length) % grp.length], others = shuffle(aq.filter(function (x) { return norm(x[1]) !== norm(tgt[1]); })).slice(0, 2);
-        if (others.length === 2) B.push({ t: 'ask', kicker: 'Você entendeu?', prompt: h('div', { class: 'sqq' }, 'O que quer dizer: ', h('b', null, tgt[0].replace(/[.!?]+$/, '')), '?'), speakOnShow: tgt[0], speakRight: tgt[0], answerText: tgt[1],
-          opts: [{ label: tgt[1], ok: true }].concat(others.map(function (x) { return { label: x[1], ok: false }; })) });
-        grp = [];
-      }
-    });
+  var dl = dlgOf(u);
+  if (!isG && dl.length >= 4) {
+    B.push({ t: 'say', x: 'No fim do módulo você vai conversar assim. Veja o começo:' });
+    dl.slice(0, 2).forEach(function (r) { B.push(dlgBeat(r)); });
+    B.push({ t: 'say', x: 'Por enquanto é só para ouvir. Vamos aprender o que precisa para entrar nessa conversa!' });
   }
-  if (u.dica) { B.push({ t: 'say', x: '**Dica do Bu:**' }); sayT(u.dica); }
+  if (u.dica) { var dk = splitBubbles(u.dica); dk.forEach(function (x, k) { B.push({ t: 'say', x: (k === 0 ? '**Dica do Bu:** ' : '') + x }); }); }
   var cp = catPlan(u), items = [];
   cp.have.forEach(function (k) { var n = cp.items[k].length; items.push([String(n), k === 'verbos' ? (n === 1 ? 'verbo' : 'verbos') : k === 'palavras' ? (n === 1 ? 'palavra' : 'palavras') : (n === 1 ? 'expressão' : 'expressões')]); });
   if (u.lessons.length) items.push(['✓', 'regras']);
@@ -203,23 +196,27 @@ function introBeats(u) {
   if (ss.indexOf('leitura') >= 0) items.push(['✓', 'leitura']);
   if (ss.indexOf('dialogo') >= 0) items.push(['✓', 'conversa']);
   items.push(['✓', 'revisão']);
-  B.push({ t: 'say', x: 'Hoje, neste módulo, você vai ver:' });
-  B.push({ t: 'chips', items: items, cta: 'Terminar' });
+  B.push({ t: 'say', x: 'A ordem é sempre esta, passo a passo:' });
+  B.push({ t: 'chips', items: items, title: 'Neste módulo', cta: 'Terminar' });
   return B;
 }
 function viewAula(u) {
   S.intro = S.intro || {}; S.intro[u.id] = 1; save();
   var back = '#u/' + enc(u.id), first = stepsOf(u)[0];
-  runStory({ title: uLabel(u), back: back, auto: true, sub: 'Vai passando sozinho. Toque em Continuar para ir mais rápido.', beats: introBeats(u),
+  runStory({ title: uLabel(u), back: back, sub: 'Toque em Continuar quando quiser seguir.', beats: introBeats(u),
     end: function () {
       return h('div', { class: 'sfim' }, mascot(92, 'cheer'), h('h2', null, 'Bora começar?'), h('p', { class: 'small' }, 'Você aprende um pouquinho e já responde.'),
         h('div', { class: 'actions stack' }, btn('Começar: ' + INFO[first][0], function () { go(stepHash(u, first)); }, 'primary'), btn('Ver a abertura de novo', function () { viewAula(u); }), btn('Ver o módulo', function () { go(back); })));
     } });
-  boom({ particleCount: 24, spread: 60, origin: { y: 0.3 } });
 }
 function autoIntro(u) { return !(S.intro && S.intro[u.id]) && progOf(u)[0] === 0; }
 
-/* ---------- lição de cartas: ensina um grupo e já pergunta ---------- */
+/* ---------- lição de Verbos / Palavras / Expressões ----------
+   Padrão em 4 tempos, igual em todo módulo:
+   1) APRESENTAR: visão geral do grupo e cada item, um por vez (figura, voz, significado, exemplo do livro, passado)
+   2) RECONHECER: uma pergunta por item (significado, figura, ouvir, passado)
+   3) USAR: completar uma frase do livro com a palavra
+   4) REVISAR: no fim da aula, uma rodada rápida misturando tudo (primeiro o que errou) */
 function lessonItems(u, s) {
   var d = deckOf(u, s);
   if (d.length <= 14) return d;
@@ -251,11 +248,29 @@ function pastOpts(c, all) {
   if (out.length < 2) add(base);
   return out.length >= 2 ? out : null;
 }
-function askFor(u, c, type, all) { var b = askFor0(u, c, type, all); if (b) b.type = type; return b; }
+function spkBtn(en) { return h('button', { type: 'button', class: 'swsp', 'aria-label': 'Ouvir', onclick: function () { speak(en); } }, ico('spk', 20)); }
+/* frase do livro com a palavra em branco: escolher a palavra certa */
+function ctxAsk(u, c, all) {
+  var ex = exampleFor(c); if (!ex) return null;
+  var w = c.en.replace(/^to /i, '').replace(/[.?!]+$/, '').trim();
+  var re; try { re = new RegExp('(^|[^A-Za-z])(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?=[^A-Za-z]|$)', 'i'); } catch (e) { return null; }
+  var m = ex[0].match(re); if (!m) return null;
+  var blanked = ex[0].replace(re, '$1_____');
+  var cnt = words(c.en.replace(/^to /i, '')).length;
+  var seen = {}; seen[norm(w)] = 1;
+  var others = shuffle(all.filter(function (x) { return x.en !== c.en && x.verb === c.verb && words(x.en.replace(/^to /i, '')).length === cnt && !related([c.en, c.pt], [x.en, x.pt]); })), outs = [];
+  others.forEach(function (x) { var t = x.en.replace(/^to /i, ''); if (outs.length < 2 && !seen[norm(t)] && ex[0].toLowerCase().indexOf(t.toLowerCase()) < 0) { seen[norm(t)] = 1; outs.push(t); } });
+  if (outs.length < 2) return null;
+  var given = m[2], right = given;
+  return { t: 'ask', kicker: 'Complete a frase', prompt: h('div', { class: 'sprm' }, h('div', { class: 'sctx' }, blanked), h('div', { class: 'sprt' }, ex[1])),
+    opts: [{ label: right, ok: true }].concat(outs.map(function (x) { return { label: x, ok: false }; })), answerText: right, speakRight: ex[0], type: 'ctx' };
+}
+function askFor(u, c, type, all) { var b = askFor0(u, c, type, all); if (b && !b.type) b.type = type; return b; }
 function askFor0(u, c, type, all) {
+  if (type === 'ctx') return ctxAsk(u, c, all);
   if (type === 'past') {
     var po = pastOpts(c, all); if (!po) return null;
-    return { t: 'ask', kicker: 'Passado', prompt: h('div', { class: 'sprm' }, h('div', { class: 'sprt' }, 'Qual é o passado de'), h('div', { class: 'spre' }, c.en, h('button', { type: 'button', class: 'swsp', 'aria-label': 'Ouvir', onclick: function () { speak(c.en); } }, ico('spk', 20)))),
+    return { t: 'ask', kicker: 'Passado', prompt: h('div', { class: 'sprm' }, h('div', { class: 'sprt' }, 'Qual é o passado de'), h('div', { class: 'spre' }, c.en, spkBtn(c.en))),
       opts: [{ label: c.past, ok: true }].concat(po.map(function (x) { return { label: x, ok: false }; })), answerText: c.past, speakRight: c.past, speakOnShow: c.en };
   }
   if (type === 'img') {
@@ -265,7 +280,7 @@ function askFor0(u, c, type, all) {
     var others = [];
     shuffle(all.filter(function (x) { return x.en !== c.en && !related([c.en, c.pt], [x.en, x.pt]) && emoKey(x.en) && smallPic(x); })).forEach(function (x) { var e = cardEmo(x.en); if (others.length < 2 && !used[e] && picOf(x.en) !== picOf(c.en)) { used[e] = 1; others.push(x); } });
     if (others.length < 2) return null;
-    return { t: 'ask', kicker: 'Qual é a figura?', grid: true, prompt: h('div', { class: 'sprm' }, h('div', { class: 'spre' }, c.en, h('button', { type: 'button', class: 'swsp', 'aria-label': 'Ouvir', onclick: function () { speak(c.en); } }, ico('spk', 20)))),
+    return { t: 'ask', kicker: 'Qual é a figura?', grid: true, prompt: h('div', { class: 'sprm' }, h('div', { class: 'spre' }, c.en, spkBtn(c.en))),
       opts: [{ node: smallPic(c), ok: true }].concat(others.map(function (x) { return { node: smallPic(x), ok: false }; })), answerText: c.en, speakRight: c.en, speakOnShow: c.en };
   }
   if (type === 'ear') {
@@ -275,7 +290,7 @@ function askFor0(u, c, type, all) {
   }
   if (type === 'pt') {
     var po2 = textOpts(c, 'pt', all); if (!po2) return null;
-    return { t: 'ask', kicker: 'O que significa?', prompt: h('div', { class: 'sprm' }, smallPic(c), h('div', { class: 'spre' }, c.en, h('button', { type: 'button', class: 'swsp', 'aria-label': 'Ouvir', onclick: function () { speak(c.en); } }, ico('spk', 20)))),
+    return { t: 'ask', kicker: 'O que significa?', prompt: h('div', { class: 'sprm' }, smallPic(c), h('div', { class: 'spre' }, c.en, spkBtn(c.en))),
       opts: [{ label: c.pt, ok: true }].concat(po2.map(function (x) { return { label: x, ok: false }; })), answerText: c.pt, speakRight: c.en, speakOnShow: c.en };
   }
   var eo2 = textOpts(c, 'en', all); if (!eo2) return null;
@@ -287,7 +302,7 @@ function askTypesFor(c, bi, j) {
   var multi = words(c.en).length >= 3 || c.cat === 'expressoes';
   if (multi) T = ['pt', 'ear', 'en'];
   else {
-    T = ['en', 'img', 'ear', 'pt']; if (c.past) T.push('past');
+    T = ['pt', 'img', 'ear', 'en']; if (c.past) T.push('past');
     if (c.en.length < 3) T = T.filter(function (x) { return x !== 'ear'; });
     if (TINY.test(c.en)) T = ['pt', 'en'];
   }
@@ -296,48 +311,91 @@ function askTypesFor(c, bi, j) {
   return s;
 }
 var HOSTL = {
-  verbos: ['Vamos aos verbos! Eles dizem o que a gente faz.', 'Mais verbos chegando!', 'Última leva de verbos!'],
-  palavras: ['Agora as palavras deste módulo!', 'Mais palavras!', 'Últimas palavras!'],
-  expressoes: ['Frases prontas! Decore cada uma como um bloco.', 'Mais expressões!', 'Últimas expressões!']
+  verbos: ['Vamos aos **verbos**! Primeiro vou mostrar cada um e o que significa.', 'Mais verbos! Veja cada um com calma.', 'Últimos verbos desta aula!'],
+  palavras: ['Agora as **palavras** do módulo! Veja cada uma e o que significa.', 'Mais palavras! Sem pressa.', 'Últimas palavras desta aula!'],
+  expressoes: ['Agora as **expressões**: frases prontas. Guarde cada uma como um bloco.', 'Mais expressões!', 'Últimas expressões desta aula!']
 };
+function explainBeats(u, s, first) {
+  if (!first) return [];
+  if (s === 'verbos') return [{ t: 'say', x: 'Primeiro os **verbos**. Verbo é a palavra de **ação**: comer, beber, falar, ir.' },
+    { t: 'say', x: 'Na lista do livro o verbo vem com **to** na frente: **' + first.en + '** = ' + first.pt + '.' }];
+  if (s === 'palavras') return [{ t: 'say', x: 'Agora as **palavras**: elas são os tijolos das frases (coisas, lugares, jeitos de ser).' },
+    { t: 'say', x: 'Por exemplo: **' + first.en + '** = ' + first.pt + '.' }];
+  return [{ t: 'say', x: 'Agora as **expressões**: frases prontas do dia a dia. Decore cada uma como um bloco, sem traduzir palavra por palavra.' },
+    { t: 'say', x: 'Por exemplo: **' + first.en + '** = ' + first.pt + '.' }];
+}
 function startLesson(u, s, back) {
-  var items = lessonItems(u, s), all = lessonPoolOf(u), batches = chunkBalanced(items, 4), beats = [], res = {}, ok1 = 0, total = items.length, N = batches.length;
-  var total0 = deckOf(u, s).length;
-  beats.push({ t: 'hero', u: u, sub: INFO[s][0], count: items.length + (items.length < total0 ? ' de ' + total0 : '') + (s === 'verbos' ? ' verbos' : s === 'expressoes' ? ' expressões' : ' palavras') });
+  var items = lessonItems(u, s), all = lessonPoolOf(u), batches = chunkBalanced(items, 4), beats = [], res = {}, ok1 = 0, total = items.length, N = batches.length, retried = {};
+  var total0 = deckOf(u, s).length, fix = {};
+  var lab = s === 'verbos' ? ['verbo', 'verbos'] : s === 'expressoes' ? ['expressão', 'expressões'] : ['palavra', 'palavras'];
+  beats.push({ t: 'hero', u: u, sub: INFO[s][0], count: items.length + (items.length < total0 ? ' de ' + total0 : '') + ' ' + (items.length === 1 ? lab[0] : lab[1]), cta: 'Começar' });
+  S.intro = S.intro || {};
+  if (!S.intro['?' + s] && !u.notas[s]) { explainBeats(u, s, items[0]).forEach(function (b) { beats.push(b); }); S.intro['?' + s] = 1; save(); }
   if (u.notas[s]) narrateSimple(u.notas[s]).forEach(function (b) { beats.push(b); });
+  function record(c, ok, ctx, ts, b, mark) {
+    var key = c.en;
+    if (res[key] === undefined) {
+      res[key] = ok;
+      if (ok) { ok1++; setBox(u.id, c.en, boxOf(u.id, c.en) + 1); hardOk(c.en); gain(3, true); }
+      else { setBox(u.id, c.en, boxOf(u.id, c.en) >= 1 ? 1 : 0); hardAdd(c.en); gain(1, false); }
+      if (mark) mark(ok);
+    }
+    if (!ok && !retried[key]) {
+      retried[key] = 1;
+      var rt = null, ti = ts.indexOf(b.type);
+      for (var k = 1; k <= ts.length && !rt; k++) rt = askFor(u, c, ts[(ti + k) % ts.length], all);
+      if (rt) { rt.kicker = 'Tente de novo'; ctx.insertBefore(b.sumB, [{ t: 'say', x: 'Vamos de novo com essa: **' + c.en + '**.' }, rt]); }
+    }
+  }
   batches.forEach(function (bt, bi) {
+    var n = bt.length, nm = n === 1 ? lab[0] : lab[1];
     if (N > 1) beats.push({ t: 'part', i: bi, n: N, clear: bi > 0 });
-    beats.push({ t: 'say', x: pickN(HOSTL[s] || HOSTL.palavras, bi) });
-    bt.forEach(function (c, j) { beats.push({ t: 'word', c: c, cta: j < bt.length - 1 ? 'Próxima' : 'Bora brincar!' }); });
-    beats.push({ t: 'say', x: bt.length > 1 ? 'Agora é com você! Responda sem medo.' : 'Agora é com você!' });
-    var okB = 0, sumB = { t: 'fn', cta: bi < N - 1 ? 'Próxima parte' : 'Ver resultado', fn: function (ctx) {
-      var mood = okB >= bt.length - 1 ? 'cheer' : 'happy', m = mascot(54, mood);
-      setTimeout(function () { hop(m); }, 300); if (okB === bt.length) boom({ particleCount: 40, spread: 70, origin: { y: 0.6 } });
-      return h('div', { class: 'ssum' }, m, h('div', null, h('b', null, okB + ' de ' + bt.length + ' de primeira'), h('div', { class: 'small' }, okB === bt.length ? 'Perfeito!' : 'As que você errou voltam nas próximas aulas.')));
+    beats.push({ t: 'say', x: pickN(HOSTL[s] || HOSTL.palavras, bi === N - 1 && N > 1 ? 2 : bi) });
+    beats.push({ t: 'overview', title: n + ' ' + nm + ' neste grupo', items: bt });
+    bt.forEach(function (c, j) { beats.push({ t: 'word', c: c, cta: j < n - 1 ? 'Próximo' : 'Já vi todos' }); });
+    beats.push({ t: 'say', x: 'Agora vamos ver se ficou. Responda no seu ritmo.' });
+    var okB = 0, sumB = { t: 'fn', cta: bi < N - 1 ? 'Próximo grupo' : (total > 4 ? 'Revisão rápida' : 'Ver resultado'), fn: function (ctx) {
+      var mood = okB >= n - 1 ? 'cheer' : 'happy', m = mascot(54, mood);
+      setTimeout(function () { hop(m); }, 300); if (okB === n) boom({ particleCount: 40, spread: 70, origin: { y: 0.6 } });
+      return h('div', { class: 'ssum' }, m, h('div', null, h('b', null, okB + ' de ' + n + ' de primeira'), h('div', { class: 'small' }, okB === n ? 'Perfeito!' : 'O que errou volta na revisão e nas próximas aulas.')));
     } };
-    var retried = {};
     shuffle(bt).forEach(function (c, j) {
       var b = null, ts = askTypesFor(c, bi, j);
       for (var k = 0; k < ts.length && !b; k++) b = askFor(u, c, ts[k], all);
       if (!b) return;
-      b.onAnswer = function (ok, ctx) {
-        var key = c.en;
-        if (res[key] === undefined) {
-          res[key] = ok;
-          if (ok) { okB++; ok1++; setBox(u.id, c.en, boxOf(u.id, c.en) + 1); hardOk(c.en); gain(3, true); }
-          else { setBox(u.id, c.en, boxOf(u.id, c.en) >= 1 ? 1 : 0); hardAdd(c.en); gain(1, false); }
-        }
-        if (!ok && !retried[key]) {
-          retried[key] = 1;
-          var rt = askFor(u, c, ts[(ts.indexOf(b.type || ts[0]) + 1) % ts.length] || 'pt', all) || askFor(u, c, 'pt', all) || askFor(u, c, 'en', all);
-          if (rt) { rt.kicker = 'Tente de novo'; ctx.insertBefore(sumB, [{ t: 'say', x: 'Vamos de novo com essa: **' + c.en + '**.' }, rt]); }
-        }
-      };
+      b.sumB = sumB;
+      b.onAnswer = function (ok, ctx) { record(c, ok, ctx, ts, b, function (r) { if (r) okB++; }); };
       beats.push(b);
     });
+    var cx = shuffle(bt).map(function (c) { return [c, ctxAsk(u, c, all)]; }).filter(function (p) { return p[1]; }).slice(0, 2);
+    if (cx.length) {
+      beats.push({ t: 'say', x: 'Agora veja a palavra **dentro de uma frase do livro**:' });
+      cx.forEach(function (p) { p[1].onAnswer = function (ok) { if (!ok) hardAdd(p[0].en); }; beats.push(p[1]); });
+    }
     beats.push(sumB);
   });
-  runStory({ title: INFO[s][0], back: back, beats: beats, last: 'Ver resultado', sub: 'Toque em Continuar. Responda quando aparecer a pergunta.',
+  if (total > 4) {
+    beats.push({ t: 'fn', fn: function (ctx) {
+      var wrong = items.filter(function (c) { return res[c.en] === false; }), rest = shuffle(items.filter(function (c) { return res[c.en] !== false; }));
+      var rev = wrong.concat(rest).slice(0, 6), out = [], sumR = { t: 'fn', cta: 'Ver resultado', fn: function () { return null; } };
+      out.push({ t: 'part', i: N, n: N + 1, label: 'Revisão rápida', clear: true });
+      out.push({ t: 'say', x: 'Revisão rápida: ' + (wrong.length ? 'primeiro o que você errou, depois um pouco do resto.' : 'um pouco de tudo que você viu hoje.') });
+      rev.forEach(function (c, j) {
+        var ts = askTypesFor(c, 1, j + 2), b = null;
+        for (var k = 0; k < ts.length && !b; k++) b = askFor(u, c, ts[k], all);
+        if (!b) return;
+        b.kicker = 'Revisão';
+        b.onAnswer = function (ok) {
+          if (!ok) { hardAdd(c.en); setBox(u.id, c.en, Math.max(0, boxOf(u.id, c.en) - 1)); }
+          else if (res[c.en] === false && !fix[c.en]) { fix[c.en] = 1; setBox(u.id, c.en, boxOf(u.id, c.en) + 1); hardOk(c.en); }
+        };
+        out.push(b);
+      });
+      out[out.length - 1].cta = 'Ver resultado';
+      ctx.insertNext(out); ctx.chain = true; return null;
+    } });
+  }
+  runStory({ title: INFO[s][0], back: back, beats: beats, last: 'Ver resultado', sub: 'Vá no seu ritmo. Toque em Continuar quando quiser.',
     end: function () {
       var known = deckOf(u, s).filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length, need = deckNeed(deckOf(u, s)), fin0 = done(u, s);
       if (cardsEnough(u, s) && !fin0) mark(u, s);
@@ -351,3 +409,41 @@ function startLesson(u, s, back) {
     } });
 }
 function stepCards(u, s, back) { startLesson(u, s, back); }
+
+/* ---------- Conversa do livro, animada ---------- */
+function dialogBeats(u, lines) {
+  var B = [{ t: 'hero', u: u, sub: 'Conversa', cta: 'Começar' }];
+  if (u.cena) splitBubbles(u.cena).forEach(function (x) { B.push({ t: 'say', x: x }); });
+  B.push({ t: 'say', x: 'Ouça a conversa, uma fala de cada vez. Tente entender o inglês; se precisar, toque em **Ver tradução**.' });
+  for (var i = 0; i < lines.length; i++) {
+    B.push(dlgBeat(lines[i], lines.length >= 4));
+    var last = i === lines.length - 1, pairEnd = i % 2 === 1 || last;
+    if (pairEnd && lines.length >= 4) {
+      var tgt = lines[i - (i % 2 === 1 ? 1 : 0)];
+      var others = shuffle(lines.filter(function (r) { return norm(r[2]) !== norm(tgt[2]) && r[2].length < 90; })).slice(0, 2);
+      if (others.length === 2) B.push({ t: 'ask', kicker: 'Você entendeu?', prompt: h('div', { class: 'sprm' }, h('div', { class: 'sprt' }, (isMe(tgt[0]) ? 'Você disse' : tgt[0] + ' disse') + ':'), h('div', { class: 'sctx' }, '“' + tgt[1] + '”'), h('div', { class: 'sprt' }, 'O que isso significa?')), speakRight: tgt[1], answerText: tgt[2],
+        opts: [{ label: tgt[2], ok: true }].concat(others.map(function (r) { return { label: r[2], ok: false }; })), onAnswer: function () { document.querySelectorAll('.story .cpt.hid').forEach(function (e) { e.classList.remove('hid'); }); document.querySelectorAll('.story .ctrad').forEach(function (e) { e.remove(); }); } });
+    }
+  }
+  return B;
+}
+function stepDialog(u, s, back) {
+  var lines = sec(u, 'dialogo').filter(function (r) { return r[1] && r[2]; });
+  function completar() {
+    var qs = [], seenA = {}; for (var i = 0; i < 30 && qs.length < 6; i++) { var d = mkDlg(u); if (d && !seenA[d.answer]) { seenA[d.answer] = 1; qs.push(d); } }
+    play(qs, { rid: u.id + ':dlgcompletar', title: 'Complete a conversa', back: back, again: completar, thr: 0.7, fim: function (ok) { if (ok) mark(u, s); } });
+  }
+  function falar() {
+    var qs = [];
+    lines.forEach(function (r, i) { if (isMe(r[0])) qs.push({ t: 'speak', en: r[1], pt: r[2], ctx: i > 0 ? lines[i - 1] : null }); });
+    play(qs, { rid: u.id + ':dialogo', title: 'Sua parte na conversa', back: back, again: falar, thr: 0.5, ordem: true, fim: function (ok) { if (ok) mark(u, s); } });
+  }
+  var mine = lines.some(function (r) { return isMe(r[0]); });
+  runStory({ title: INFO.dialogo[0], back: back, beats: dialogBeats(u, lines), last: 'Terminar', sub: 'Uma fala por vez. Toque em Continuar.',
+    end: function () {
+      var act = h('div', { class: 'actions stack' }, btn(done(u, s) ? 'Completar de novo' : 'Completar a conversa', completar, 'primary'));
+      if (mine) act.append(btn('Falar a minha parte (opcional)', falar, '', 'mic'));
+      act.append(btn('Ouvir a conversa toda', function () { var tok = ++seq; speakSeq(lines.map(function (r) { return r[1]; }), 0, tok); }, '', 'spk'), btn('Ver a conversa de novo', function () { stepDialog(u, s, back); }), btn('Voltar ao módulo', function () { go(back); }));
+      return h('div', { class: 'sfim' }, mascot(86, 'cheer'), h('h2', null, 'Agora é com você!'), h('p', { class: 'small' }, 'Complete as falas que faltam para concluir a etapa.'), act);
+    } });
+}

@@ -741,13 +741,13 @@ function enc(id) { return encodeURIComponent(id); }
 function book() { return BOOKS.filter(function (b) { return b.id === S.cfg.livro; })[0] || BOOKS[0]; }
 /* ===== etapas ===== */
 var INFO = {
-  verbos: ['Verbos', 'Cartas com figura: os verbos do módulo.', 'Estes são os verbos deste módulo. Veja a figura, diga o verbo e marque se já sabe.', 'bolt'],
-  palavras: ['Palavras', 'Cartas com figura: as palavras do módulo.', 'Agora as palavras do módulo. Veja a figura, diga em inglês e marque se já sabe.', 'book'],
-  expressoes: ['Expressões', 'Cartas: blocos prontos do dia a dia.', 'Frases prontas: decore cada uma como um bloco, sem traduzir palavra por palavra.', 'chat'],
+  verbos: ['Verbos', 'Conheça cada verbo e responda.', 'Estes são os verbos deste módulo. Veja a figura, diga o verbo e marque se já sabe.', 'bolt'],
+  palavras: ['Palavras', 'Conheça cada palavra e responda.', 'Agora as palavras do módulo. Veja a figura, diga em inglês e marque se já sabe.', 'book'],
+  expressoes: ['Expressões', 'Frases prontas, com perguntas.', 'Frases prontas: decore cada uma como um bloco, sem traduzir palavra por palavra.', 'chat'],
   regras: ['Regras (o porquê)', 'Uma conversa curta que explica a regra com exemplos.', '', 'bulb'],
   frases: ['Frases', 'Monte frases com o que você aprendeu.', 'Monte as frases com o que você aprendeu. Não precisa de microfone.', 'lines'],
   leitura: ['Leitura', 'Ouça o texto do livro e leia em voz alta.', 'Ouça o texto, toque nas palavras que não conhecer e depois leia em voz alta, uma frase por vez.', 'read'],
-  dialogo: ['Conversa', 'Uma cena de verdade: ouça e complete.', 'Ouça a conversa e depois complete as falas que faltam.', 'chat2'],
+  dialogo: ['Conversa', 'A conversa do módulo: ouça e complete.', 'Ouça a conversa e depois complete as falas que faltam.', 'chat2'],
   revisao: ['Revisão final', '12 perguntas misturadas. 70% de primeira conclui.', '', 'target']
 };
 /* trilha linear, na ordem do livro: Verbos > Palavras > Expressões > Regras > Frases > (Leitura) > Conversa > Revisão.
@@ -1029,7 +1029,7 @@ function storyNode(b, last) {
   if (b.t === 'say') return h('div', { class: 'sb l' }, h('span', { class: 'sav' }, mascot(38, 'happy')), h('div', { class: 'bub2' }, rich(b.x)));
   if (b.t === 'chat') {
     var cls = 'sb ' + b.side;
-    var tx = h('div', { class: 'bub2 en' }, h('div', { class: 'cen' }, sentEl(b.en), h('button', { type: 'button', class: 'cspk', 'aria-label': 'Ouvir', onclick: function () { speak(b.en); } }, ico('spk', 18))), h('div', { class: 'cpt' }, ptEl(b.pt, b.en, { whole: true })));
+    var tx = h('div', { class: 'bub2 en' }, h('div', { class: 'cen' }, sentEl(b.en), h('button', { type: 'button', class: 'cspk', 'aria-label': 'Ouvir', onclick: function () { speak(b.en); } }, ico('spk', 18))), h('div', { class: 'cpt' + (b.hidePt ? ' hid' : '') }, ptEl(b.pt, b.en, { whole: true })), b.hidePt ? h('button', { type: 'button', class: 'ctrad', onclick: function (e) { var bb = e.currentTarget; bb.previousSibling.classList.remove('hid'); bb.remove(); } }, 'Ver tradução') : null);
     return h('div', { class: cls }, h('span', { class: 'sav' }, castFor(b.seed, 38, 'happy')), h('div', { class: 'sbx' }, b.name ? h('div', { class: 'sname' }, b.name) : null, tx));
   }
   if (b.t === 'title') return h('div', { class: 'stitle' + (b.first ? ' first' : '') }, h('span', { class: 'sk' }, b.kind), h('h2', null, b.x));
@@ -1107,31 +1107,6 @@ function stepRead(u, s, back) {
 }
 
 /* conversa */
-function stepDialog(u, s, back) {
-  var lines = sec(u, 'dialogo'), me = function (w) { return /^(voc[eê]|you)$/i.test(w); };
-  var wrap = h('div', { class: 'dlg' }), c = card(sceneImg(u), h('h3', null, 'A cena'), h('p', null, rich(u.cena || '')));
-  lines.forEach(function (r) {
-    var sc = scene(r[1], { spk: true, seed: r[0], side: me(r[0]) ? 'r' : '', shift: me(r[0]) ? 3 : 0 });
-    wrap.append(h('div', { class: 'dl' }, h('div', { class: 'who' + (me(r[0]) ? ' r' : '') }, r[0]), sc, h('div', { class: 'ptl' + (me(r[0]) ? ' r' : '') }, ptEl(r[2], r[1]))));
-  });
-  c.append(wrap, h('div', { class: 'actions' },
-    btn('Ouvir tudo', function () { var tok = ++seq; speakSeq(lines.map(function (r) { return r[1]; }), 0, tok); }, '', 'spk'),
-    btn('Tradução', function () { wrap.classList.toggle('showpt'); })));
-  function start() {
-    var qs = [];
-    lines.forEach(function (r, i) { if (me(r[0])) qs.push({ t: 'speak', en: r[1], pt: r[2], ctx: i > 0 ? lines[i - 1] : null }); });
-    play(qs, { rid: u.id + ':dialogo', title: 'Sua parte na conversa', back: back, again: start, thr: 0.5, ordem: true, fim: function (ok) { if (ok) mark(u, s); } });
-  }
-  function completar() {
-    var qs = [], seenA = {}; for (var i = 0; i < 30 && qs.length < 6; i++) { var d = mkDlg(u); if (d && !seenA[d.answer]) { seenA[d.answer] = 1; qs.push(d); } }
-    play(qs, { rid: u.id + ':dlgcompletar', title: 'Complete a conversa', back: back, again: completar, thr: 0.7, fim: function (ok) { if (ok) mark(u, s); } });
-  }
-  var mine = lines.some(function (r) { return me(r[0]); });
-  show(INFO.dialogo[0], back, noteBox(u, s), c,
-    h('button', { type: 'button', class: 'primary wide', onclick: completar }, ico('chat', 20), done(u, s) ? 'Completar de novo' : 'Completar a conversa'),
-    mine ? h('button', { type: 'button', class: 'wide', style: 'margin-top:.6rem', onclick: start }, ico('mic', 20), 'Falar a minha parte (opcional)') : null);
-}
-
 /* revisão final */
 function stepReview(u, s, back) {
   var qz = [], fx = [];
@@ -1387,5 +1362,5 @@ if (window.__CIFRADO && !window.__DADOS) {
   var guardada = null; try { guardada = localStorage.getItem('estudo_k'); } catch (e) {}
   if (guardada) abrir(guardada).catch(function () { trava(); }); else trava();
 } else start();
-if (/[?&]dbg/.test(location.search)) window.__dbg = { askFor: askFor, askTypesFor: askTypesFor, lessonPoolOf: lessonPoolOf, lessonItems: lessonItems, introBeats: introBeats, storyBeats: storyBeats, cardEmo: cardEmo, ptSegs: ptSegs, imgOpts: imgOpts, emoNode: emoNode, SCEN: SCEN, picOf: picOf, runCards: runCards, deckOf: deckOf, catPlan: catPlan, stepsOf: stepsOf, stepOpen: stepOpen, unitOpen: unitOpen, nextStep: nextStep, cardEmo: cardEmo, unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
+if (/[?&]dbg/.test(location.search)) window.__dbg = { askFor: askFor, ctxAsk: ctxAsk, dialogBeats: dialogBeats, dlgOf: dlgOf, askTypesFor: askTypesFor, lessonPoolOf: lessonPoolOf, lessonItems: lessonItems, introBeats: introBeats, storyBeats: storyBeats, cardEmo: cardEmo, ptSegs: ptSegs, imgOpts: imgOpts, emoNode: emoNode, SCEN: SCEN, picOf: picOf, runCards: runCards, deckOf: deckOf, catPlan: catPlan, stepsOf: stepsOf, stepOpen: stepOpen, unitOpen: unitOpen, nextStep: nextStep, cardEmo: cardEmo, unitWords: unitWords, emoKey: emoKey, chunkRead: chunkRead, readSents: readSents, readPool: readPool, accepted: accepted, related: related, variants: variants, ROWS: ROWS, GL: GL, UNITS: UNITS, mkQ: mkQ, ALTG: ALTG, sec: sec, sentPool: sentPool, wordList: wordList, allPool: allPool, play: play, buildRound: buildRound, setS: function (o) { S = clean(o) || S; save(); route(); }, getS: function () { return S; }, sfx: sfx, tone: tone, SN: SN, mkDlg: mkDlg, hintSegs: hintSegs, HINT: function () { return HINT; }, castFor: castFor, EMO: function () { return EMO; } };
 })();

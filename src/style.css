@@ -681,3 +681,14 @@ textarea{font:inherit;font-weight:700;color:var(--ink);background:var(--card);bo
 .sfim .bar{width:min(18rem,90%)}
 @media (prefers-reduced-motion:reduce){.sword,.shero,.swex,.schip2,.swen{animation:none}.sbigspk{animation:none}}
 .swimg.pic,.swimg.pic img{background:transparent!important;padding:0!important;border-radius:0!important}
+.sover{background:var(--card);border:2px solid var(--line);border-radius:var(--raio);padding:.8rem .9rem}
+.sovg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.sovi{min-height:4.2rem;display:flex;align-items:center;gap:.5rem;text-align:left;padding:.4rem .6rem;border-radius:1rem;animation:chipin .5s cubic-bezier(.2,1.6,.4,1) both}
+.sovi .spic{font-size:2.2rem;flex:none}.sovi .spic img{height:2.2rem;width:2.2rem}
+.sovi .mascot{flex:none}
+.sovw{font-weight:900;overflow-wrap:anywhere;line-height:1.2}
+.swlab{font:800 .68rem var(--f-b);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:-.3rem}
+.sctx{font-weight:900;font-size:1.25rem;line-height:1.35;overflow-wrap:anywhere}
+.swpt{font-size:1.25rem;color:var(--ink)}
+.cpt.hid{display:none}
+.ctrad{margin-top:.4rem;font:800 .78rem var(--f-b);color:var(--mut);background:none;border:0;border-bottom:2px dotted var(--mut);padding:.15rem 0;cursor:pointer}
