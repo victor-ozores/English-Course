@@ -57,7 +57,6 @@ Abre no Chrome do celular ou do computador. Na primeira vez pede a senha de aces
 | **Aprender as palavras** | Etapas **Verbos, Palavras e Expressões**: 10 cartas por vez, com figura. Toque em **Falar** (opcional) ou **Ver resposta** e marque **Já sei** ou **Rever depois**. |
 | **Treinar um verbo falando** | Nas cartas de **Verbos**: toque em **Falar** e diga o verbo (o microfone é opcional; dá para só ver a resposta e marcar). |
 | **Rever o que errei** | **O que errei**, no início: um treino só com o que errei. |
-| **Treinar só a fala** | Aba **Falar**: repetir vendo a frase, falar sem ler (do português para o inglês) ou só verbos. |
 | **Escrever sem fone** | Nas perguntas de fala, toque em **Escrever esta frase**. As palavras ficam verdes ou vermelhas enquanto eu digito. |
 | **Ver o que eu errei** | **O que errei** no início: reúne o que errei e ainda não acertei de novo. |
 | **Salvar meu progresso** | Aba **Progresso**: baixar arquivo, compartilhar (Drive, WhatsApp) ou copiar um código. Importar volta tudo, inclusive em outro aparelho. |
@@ -67,7 +66,7 @@ Abre no Chrome do celular ou do computador. Na primeira vez pede a senha de aces
 <div align="center">
 <img src="./docs/img/inicio.jpg" width="32%" alt="Início: progresso, botão Continuar e a trilha do livro">&nbsp;<img src="./docs/img/trilha.jpg" width="32%" alt="Uma unidade: as etapas na ordem, com a próxima destacada">&nbsp;<img src="./docs/img/verbos.jpg" width="32%" alt="Verbos: ouvir e falar em cada linha, verde quando acertei e vermelho quando errei">
 <br><br>
-<img src="./docs/img/falar.jpg" width="32%" alt="Treino de fala: as palavras entendidas em verde e a que faltou em vermelho">&nbsp;<img src="./docs/img/arrastar.jpg" width="32%" alt="Arrastar as palavras para montar a frase em inglês">&nbsp;<img src="./docs/img/escrever.jpg" width="32%" alt="Escrita com conferência ao vivo: cada palavra fica verde, vermelha ou azul enquanto digito">
+<img src="./docs/img/arrastar.jpg" width="32%" alt="Arrastar as palavras para montar a frase em inglês">&nbsp;<img src="./docs/img/escrever.jpg" width="32%" alt="Escrita com conferência ao vivo: cada palavra fica verde, vermelha ou azul enquanto digito">
 <br><br>
 <img src="./docs/img/progresso.jpg" width="32%" alt="Aba Progresso: salvar e importar o progresso">&nbsp;<img src="./docs/img/claro.jpg" width="32%" alt="O mesmo início no tema claro (o padrão é o escuro)">
 </div>
@@ -78,7 +77,7 @@ Abre no Chrome do celular ou do computador. Na primeira vez pede a senha de aces
 
 | Tela | O que mostra |
 |---|---|
-| **Início** | O fantasminha Bu com a próxima etapa e o botão Continuar, os pontos (XP), a sequência de dias, a meta do dia (10 exercícios), o treino de fala, o reforço do que errei e a trilha em zigue-zague das 46 unidades, separada por divisores animados de módulo (gramáticas em amarelo) |
+| **Início** | O fantasminha Bu com a próxima etapa e o botão Continuar, os pontos (XP), a sequência de dias, a meta do dia (10 exercícios), o reforço do que errei e a trilha em zigue-zague das 46 unidades, separada por divisores animados de módulo (gramáticas em amarelo) |
 | **Unidade** | Etapas numeradas na ordem do livro; a próxima destacada e as seguintes com cadeado até terminar a anterior |
 | **Palavras e verbos** | Uma linha por item com ouvir e falar; o placar de certas, erradas e faltam; e a rodada de treino |
 | **Exercícios** | No jeito do Duolingo, com passos de progresso e painel verde ou vermelho (sem sistema de vida): falar (botão grande de microfone), falar sem ler, montar a frase com banco de palavras, "escreva em português", completar o espaço (escolhendo ou digitando), completar a conversa, qual imagem é a palavra, ligar os pares, sempre com as palavras do módulo (1 a 5 e 6 a 0 no teclado), escrever (dica em níveis e autocompletar), montar a palavra letra por letra, ouvir e escrever, escolher e "qual está certa?". Toda palavra de uma frase é tocável: fala em inglês e mostra a tradução |

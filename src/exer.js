@@ -91,7 +91,7 @@ function ptEl(pt, en, o) {
   segs.forEach(function (sg) {
     if (!sg.word) { box.append(sg.w); return; }
     var sp = h('span', { class: 'w' + (sg.hint ? '' : ' nohint'), role: 'button', tabindex: '0' }, sg.w);
-    function tap(e) { e.stopPropagation(); if (sg.hint) tipOn(sp, sg.hint); else clearTip(); }
+    function tap(e) { e.stopPropagation(); if (sg.hint) { speak(sg.hint); tipOn(sp, sg.hint); } else clearTip(); }
     sp.addEventListener('click', tap);
     sp.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(e); } });
     box.append(sp);
@@ -1394,7 +1394,7 @@ function stepCards(u, s, back) {
   }
   var d = deckOf(u, s), need = deckNeed(d), known = d.filter(function (c) { return boxOf(u.id, c.en) >= 1; }).length, fin = done(u, s);
   var intro = card(h('div', { style: 'display:flex;justify-content:center' }, mascot(84, 'happy')), h('h2', { style: 'text-align:center' }, d.length + (s === 'verbos' ? ' verbos' : s === 'expressoes' ? ' expressões' : ' palavras')),
-    h('p', { class: 'mut', style: 'text-align:center' }, 'Veja a figura, diga em voz alta (o microfone é opcional) e marque se já sabe. ' + (d.length <= 12 ? 'São poucas: vêm todas de uma vez.' : 'Vêm 10 de cada vez, na ordem do livro.')),
+    h('p', { class: 'mut', style: 'text-align:center' }, (d.length <= 12 ? 'Poucas cartas: vêm todas de uma vez.' : 'Vêm 10 de cada vez, na ordem do livro.')),
     h('div', { class: 'barlab' }, h('span', null, 'Você já sabe ' + known + ' de ' + d.length + '. Para concluir, marque "Já sei" em ' + need + '.')), bar(Math.min(known, need), need, fin));
   show(INFO[s][0], back, noteBox(u, s), intro, h('button', { type: 'button', class: 'primary wide', onclick: go1 }, ico('cards', 20), fin ? 'Rever as cartas' : known ? 'Continuar as cartas' : 'Começar as cartas'));
 }
