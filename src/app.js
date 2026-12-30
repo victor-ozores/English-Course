@@ -243,14 +243,31 @@ function parseUnit(book, fname, text) {
   });
   return u;
 }
+/* roteiro de cada unidade (história + diálogo): dados/<livro>/_roteiro-<arquivo>.txt */
+function parseRot(text) {
+  var r = { nivel: 1, chars: {}, livro: {}, sec: {} }, cur = null;
+  String(text).split('\n').forEach(function (raw) {
+    var l = raw.trim(), m; if (!l || l.slice(0, 2) === '//' || l.slice(0, 2) === '# ') return;
+    if ((m = l.match(/^nivel: ?(\d)$/))) { r.nivel = +m[1]; return; }
+    if (l.indexOf('@personagem') === 0) { var p = l.slice(11).split(' | ').map(function (x) { return x.trim(); }); if (p.length >= 3) r.chars[p[0]] = { id: p[0], nome: p[1], papel: p[2] }; return; }
+    if (l.indexOf('@livro') === 0) { l.slice(6).split(';').forEach(function (par) { var q = par.split('='); if (q.length === 2) r.livro[q[0].trim()] = q[1].trim(); }); return; }
+    if (l[0] === '@') return;
+    if (l[0] === '[' && l[l.length - 1] === ']') { cur = l.slice(1, -1); r.sec[cur] = []; return; }
+    if (!cur || !(m = l.match(/^([a-z][a-z-]*):\s*(.*)$/))) return;
+    r.sec[cur].push({ k: m[1], f: m[2] ? m[2].split(' | ').map(function (x) { return x.trim(); }) : [] });
+  });
+  return r;
+}
 function loadBooks() {
   var D = window.__DADOS || {};
   Object.keys(D).forEach(function (id) {
-    var b = { id: id, nome: D[id].nome, units: [] };
+    var b = { id: id, nome: D[id].nome, units: [] }, rots = {};
     Object.keys(D[id].files).sort().forEach(function (f) {
+      if (f.indexOf('_roteiro-') === 0) { rots[f.slice(9)] = D[id].files[f]; return; }
       if (f.charAt(0) === '_') { if (f === '_alternativas') parseAlt(D[id].files[f]); else if (f === '_contextos') parseCtx(D[id].files[f]); else if (f === '_dicas') parseDicas(D[id].files[f]); else if (f === '_cenarios') parseCen(id, D[id].files[f]); return; }
       var u = parseUnit(id, f, D[id].files[f]); b.units.push(u); UNITS[u.id] = u;
     });
+    b.units.forEach(function (u) { if (rots[u.file]) { try { u.rot = parseRot(rots[u.file]); } catch (e) { u.rot = null; } } });
     BOOKS.push(b);
   });
   Object.keys(UNITS).forEach(function (id) {
@@ -496,7 +513,7 @@ function verbItem(u, v) {
 
 /* ===== estado e salvamento ===== */
 var SK = 'estudo_v1', NOSTORE = false, S;
-function fresh() { return { v: 1, prog: {}, dif: {}, cal: {}, bk: 0, sn: 0, seen: {}, said: {}, cards: {}, intro: {}, round: null, xp: 0, streak: 0, best: 0, last: '', today: null, cfg: { vel: 0.85, livro: BOOKS[0] ? BOOKS[0].id : '', som: true, vol: 0.5, toque: false, vib: true, tema: 'escuro', fonte: 'm', livre: false } }; }
+function fresh() { return { v: 1, prog: {}, dif: {}, cal: {}, bk: 0, sn: 0, seen: {}, said: {}, cards: {}, intro: {}, round: null, xp: 0, streak: 0, best: 0, last: '', today: null, cfg: { vel: 0.85, livro: BOOKS[0] ? BOOKS[0].id : '', som: true, vol: 0.5, toque: false, vib: true, tema: 'escuro', fonte: 'm', livre: false, vozpt: true } }; }
 function clean(o, local) {
   var f = fresh();
   if (!o || o.v !== 1 || typeof o.prog !== 'object' || !o.prog) return null;
@@ -535,7 +552,7 @@ function clean(o, local) {
     if (o.cfg.tema === 'claro' || o.cfg.tema === 'escuro') f.cfg.tema = o.cfg.tema;
     if (o.cfg.fonte === 'p' || o.cfg.fonte === 'm' || o.cfg.fonte === 'g' || o.cfg.fonte === 'x') f.cfg.fonte = o.cfg.fonte;
     if (typeof o.cfg.livre === 'boolean') f.cfg.livre = o.cfg.livre;
-    if (typeof o.cfg.som === 'boolean') f.cfg.som = o.cfg.som; if (typeof o.cfg.toque === 'boolean') f.cfg.toque = o.cfg.toque; if (typeof o.cfg.vib === 'boolean') f.cfg.vib = o.cfg.vib;
+    if (typeof o.cfg.som === 'boolean') f.cfg.som = o.cfg.som; if (typeof o.cfg.toque === 'boolean') f.cfg.toque = o.cfg.toque; if (typeof o.cfg.vib === 'boolean') f.cfg.vib = o.cfg.vib; if (typeof o.cfg.vozpt === 'boolean') f.cfg.vozpt = o.cfg.vozpt;
     if (+o.cfg.vol >= 0.1 && +o.cfg.vol <= 1) f.cfg.vol = +o.cfg.vol; }
   return f;
 }
@@ -628,12 +645,33 @@ function pickVoice() {
   vs.sort(function (a, b) { return rank(b) - rank(a); }); voice = vs[0] || null;
 }
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function speak(t, rate, onend) {
+var voicePt = null, spkId = 0;
+function pickVoicePt() {
+  if (!('speechSynthesis' in window)) return;
+  var vs = speechSynthesis.getVoices().filter(function (v) { return /^pt/i.test(v.lang); });
+  function rank(v) { return (/pt[-_]BR/i.test(v.lang) ? 4 : 0) + (/natural|neural/i.test(v.name) ? 5 : 0) + (/google|francisca|luciana|maria/i.test(v.name) ? 2 : 0); }
+  vs.sort(function (a, b) { return rank(b) - rank(a); }); voicePt = vs[0] || null;
+}
+if ('speechSynthesis' in window) { pickVoicePt(); var ovc = speechSynthesis.onvoiceschanged; speechSynthesis.onvoiceschanged = function () { if (ovc) ovc(); pickVoicePt(); }; }
+function speak(t, rate, onend, lang) {
   if (!('speechSynthesis' in window)) return false;
   speechSynthesis.cancel();
-  var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = rate || S.cfg.vel;
-  if (voice) u.voice = voice; if (onend) u.onend = onend;
+  var u = new SpeechSynthesisUtterance(t), pt = lang === 'pt-BR', my = ++spkId; u.lang = pt ? 'pt-BR' : 'en-US'; u.rate = rate || S.cfg.vel;
+  if (pt ? voicePt : voice) u.voice = pt ? voicePt : voice; if (onend) u.onend = function () { if (spkId === my) onend(); };
   speechSynthesis.speak(u); return true;
+}
+/* fala com pedaços em inglês entre [[ ]] e o resto em português (voz certa para cada pedaço) */
+function mixSegs(s) {
+  var out = [];
+  String(s).split(/(\[\[.+?\]\])/).forEach(function (p) {
+    var m = p.match(/^\[\[(.+?)\]\]$/);
+    if (m) out.push([m[1], 'en-US']); else { var t = p.replace(/\*\*/g, '').trim(); if (t.replace(/[\s.,!?;:…"'-]/g, '')) out.push([t, 'pt-BR']); }
+  });
+  return out;
+}
+function speakMix(s) {
+  var segs = mixSegs(s).filter(function (x) { return x[1] === 'en-US' || S.cfg.vozpt !== false; }), tok = ++seq; if (!segs.length) return;
+  (function go(i) { if (i >= segs.length || tok !== seq) return; speak(segs[i][0], 0, function () { setTimeout(function () { go(i + 1); }, 140); }, segs[i][1]); })(0);
 }
 function quiet() { try { speechSynthesis.cancel(); } catch (e) {} }
 function speakSeq(list, i, tok) {
@@ -774,7 +812,7 @@ function stepsOf(u) {
   if (u.lessons.length) s.push('regras');
   if (sentPool(u).length >= 4) s.push('frases');
   if (readSents(u).length) s.push('leitura');
-  if (sec(u, 'dialogo').length >= 2) s.push('dialogo');
+  if (sec(u, 'dialogo').length >= 2 || (u.rot && u.rot.sec.conversa && u.rot.sec.conversa.length)) s.push('dialogo');
   s.push('revisao'); return s;
 }
 function nextStep(u) { var s = stepsOf(u); for (var i = 0; i < s.length; i++) if (!done(u, s[i])) return s[i]; return null; }
@@ -1264,7 +1302,7 @@ function viewPerfil() {
     card(h('h3', null, 'Sons e vibração'), h('p', { class: 'small' }, 'Os sons são curtinhos e baixos. Se preferir silêncio, desligue.'),
       swRow('Sons de acerto, erro e conclusão', 'som'),
       h('div', { class: 'row2s' }, h('span', null, 'Volume dos sons'), h('input', { type: 'range', class: 'range', min: '0.1', max: '1', step: '0.05', value: String(S.cfg.vol), 'aria-label': 'Volume dos sons', oninput: function (e) { S.cfg.vol = +e.target.value; }, onchange: function () { save(); sfx('ok'); } })),
-      swRow('Som a cada toque (desligado fica mais calmo)', 'toque'), swRow('Vibração no celular', 'vib')),
+      swRow('Som a cada toque (desligado fica mais calmo)', 'toque'), swRow('Vibração no celular', 'vib'), swRow('Ler o português em voz alta nas histórias', 'vozpt')),
     card(h('h3', null, 'Voz e microfone'), h('p', { class: 'small' }, 'Velocidade da voz em inglês:'), vel,
       !('speechSynthesis' in window) ? h('div', { class: 'msg warn' }, 'Este navegador não tem voz. Use o Chrome.') : !voice ? h('div', { class: 'msg warn' }, 'Não achei uma voz em inglês. No Android, instale o "Reconhecimento e síntese de fala" do Google; no Windows, adicione o idioma inglês.') : h('p', { class: 'small', style: 'margin:10px 0 0' }, 'Voz em uso: ' + voice.name + '.'),
       h('p', { class: 'small', style: 'margin:8px 0 0' }, SRC() ? 'Conferência da fala: automática (precisa de internet e do microfone liberado).' : canRecord() ? 'Conferência da fala: por gravação (você compara com o modelo). No Chrome ela é automática.' : 'Conferência da fala: indisponível neste navegador. Use o Chrome.')),

@@ -13,3 +13,7 @@ dados/CORRECOES-livro2.md
 fonte-livro2/
 
 ferramentas/cenarios-candidatos.json
+
+# relatorios dos roteiros citam frases do livro: so neste computador
+roteiros/relatorio-*.md
+roteiros/lotes.json
